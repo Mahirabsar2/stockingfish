@@ -31,17 +31,51 @@ jobs:
         run: bash tools/build-engine.sh
       - name: Build unsigned APK for private off-runner signing
         run: UNSIGNED=1 bash tools/build.sh
-      - name: Verify APK structure and create source archive
+      - name: Create source archive
+        run: python3 tools/source-archive.py
+      - name: Sign release APK
+        shell: bash
+        env:
+          SIGNING_KEYSTORE_B64: ${{ secrets.STOCKINGFISH_KEYSTORE_B64 }}
+          SIGNING_KEYSTORE_PASSWORD: ${{ secrets.STOCKINGFISH_KEYSTORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.STOCKINGFISH_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          KEYSTORE="$RUNNER_TEMP/stockingfish-release.jks"
+          trap 'rm -f "$KEYSTORE"' EXIT
+          printf '%s' "$SIGNING_KEYSTORE_B64" | base64 --decode > "$KEYSTORE"
+          chmod 600 "$KEYSTORE"
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
+          test -x "$APKSIGNER"
+          SIGNED=build/stockingfish-3.0.0-preview.1-arm64.apk
+          "$APKSIGNER" sign \
+            --ks "$KEYSTORE" \
+            --ks-key-alias "$SIGNING_KEY_ALIAS" \
+            --ks-pass env:SIGNING_KEYSTORE_PASSWORD \
+            --key-pass env:SIGNING_KEYSTORE_PASSWORD \
+            --v1-signing-enabled false \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --v4-signing-enabled false \
+            --out "$SIGNED" \
+            build/stockingfish-3.0.0-preview.1-arm64-unsigned.apk
+          "$APKSIGNER" verify --verbose --print-certs "$SIGNED"
+      - name: Verify signed APK and source archive
         shell: bash
         run: |
-          python3 tools/source-archive.py
-          python3 tests/test_release.py build/stockingfish-3.0.0-preview.1-arm64-unsigned.apk dist/stockingfish-3.0.0-preview.1-source.zip
-          sha256sum build/stockingfish-3.0.0-preview.1-arm64-unsigned.apk dist/stockingfish-3.0.0-preview.1-source.zip > build/CI-SHA256SUMS.txt
-      - uses: actions/upload-artifact@v4
+          python3 tests/test_release.py build/stockingfish-3.0.0-preview.1-arm64.apk dist/stockingfish-3.0.0-preview.1-source.zip
+          sha256sum build/stockingfish-3.0.0-preview.1-arm64.apk dist/stockingfish-3.0.0-preview.1-source.zip > build/CI-SHA256SUMS.txt
+      - name: Upload APK only
+        uses: actions/upload-artifact@v4
         with:
-          name: stockingfish-ci-unsigned
+          name: stockingfish-apk-arm64
           retention-days: 14
-          path: |
-            build/stockingfish-3.0.0-preview.1-arm64-unsigned.apk
-            build/CI-SHA256SUMS.txt
-            dist/stockingfish-3.0.0-preview.1-source.zip
+          if-no-files-found: error
+          path: build/stockingfish-3.0.0-preview.1-arm64.apk
+      - name: Upload source only
+        uses: actions/upload-artifact@v4
+        with:
+          name: stockingfish-source
+          retention-days: 14
+          if-no-files-found: error
+          path: dist/stockingfish-3.0.0-preview.1-source.zip

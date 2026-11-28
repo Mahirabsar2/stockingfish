@@ -64,8 +64,12 @@ else
     : "${KS_PASS_FILE:?Set KS_PASS_FILE to its private password file}"
     command -v apksigner >/dev/null
     OUT=build/stockingfish-3.0.0-preview.1-arm64.apk
+    # apksigner consumes password-file lines sequentially, even for the same file.
+    # Read once into a child environment so the shared store/key password can be reused.
+    KS_PASS=$(cat "$KS_PASS_FILE")
+    export KS_PASS
     apksigner sign --ks "$KEYSTORE" --ks-key-alias "$KS_ALIAS" \
-        --ks-pass "file:$KS_PASS_FILE" --key-pass "file:$KS_PASS_FILE" \
+        --ks-pass env:KS_PASS --key-pass env:KS_PASS \
         --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true \
         --v4-signing-enabled false --out "$OUT" "$UNSIGNED_APK"
     apksigner verify --verbose --print-certs "$OUT"

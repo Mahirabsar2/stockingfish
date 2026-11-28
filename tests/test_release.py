@@ -34,6 +34,22 @@ class SourceContract(unittest.TestCase):
                      'tools/test.sh', '.github/workflows/build.yml', 'THIRD_PARTY_NOTICES.md']:
             self.assertTrue((ROOT / name).is_file(), name)
 
+    def test_signing_password_reuse(self):
+        script = (ROOT / 'tools/build.sh').read_text()
+        self.assertIn('--ks-pass env:KS_PASS --key-pass env:KS_PASS', script)
+        self.assertNotIn('--key-pass "file:$KS_PASS_FILE"', script)
+
+    def test_ci_signs_before_uploading(self):
+        workflow = (ROOT / '.github/workflows/build.yml').read_text()
+        self.assertIn('name: Sign release APK', workflow)
+        self.assertIn('secrets.STOCKINGFISH_KEYSTORE_B64', workflow)
+        self.assertIn('secrets.STOCKINGFISH_KEYSTORE_PASSWORD', workflow)
+        self.assertIn('secrets.STOCKINGFISH_KEY_ALIAS', workflow)
+        self.assertIn('APKSIGNER=$(find', workflow)
+        self.assertIn('APKSIGNER" sign', workflow)
+        self.assertIn('path: build/stockingfish-3.0.0-preview.1-arm64.apk', workflow)
+        self.assertNotIn('path: build/stockingfish-3.0.0-preview.1-arm64-unsigned.apk', workflow)
+
     def test_full_engine_source(self):
         base = ROOT / 'vendor/stockfish/stockfish'
         for name in ['src/main.cpp', 'src/Makefile', 'src/nn-1a298aa575a0.nnue', 'Copying.txt']:
