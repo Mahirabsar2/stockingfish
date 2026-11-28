@@ -1,0 +1,649 @@
+:root {
+  color-scheme: dark;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  width: 340px;
+  background: #0c1117;
+  color: #cbd5e1;
+  font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 14px;
+}
+
+body.wide {
+  width: 640px;
+}
+
+.wrap {
+  padding: 12px 14px 10px;
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.brand .name {
+  color: #fbbf24;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.brand .tag {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.state {
+  padding: 28px 8px;
+  text-align: center;
+  color: #94a3b8;
+}
+
+.state .spinner {
+  width: 26px;
+  height: 26px;
+  margin: 0 auto 10px;
+  border: 3px solid rgba(251, 191, 36, 0.2);
+  border-top-color: #fbbf24;
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.state .hint {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  /* A chess board has its a-file on White's left in every language. In a
+     right-to-left popup (Persian, Arabic, Hebrew) the grid ran from the
+     right and drew the board mirrored. */
+  direction: ltr;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(51, 65, 85, 0.8);
+}
+
+.sq {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+}
+
+.sq.light {
+  background: #f0d9b5;
+  --coord: #b58863;
+}
+
+.sq.dark {
+  background: #b58863;
+  --coord: #f0d9b5;
+}
+
+/* Rank numbers down the left column, file letters along the bottom row,
+   each in the colour of the other square: there to be read, not noticed. */
+.coord {
+  position: absolute;
+  font: 700 9px/1 ui-rounded, system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--coord);
+  pointer-events: none;
+}
+
+.coord.rank {
+  top: 2px;
+  left: 3px;
+}
+
+.coord.file {
+  bottom: 2px;
+  right: 3px;
+}
+
+.sq svg {
+  width: 92%;
+  height: 92%;
+  pointer-events: none;
+}
+
+.warning {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  background: rgba(244, 63, 94, 0.1);
+  border: 1px solid rgba(244, 63, 94, 0.35);
+  color: #fda4af;
+}
+
+.turn {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.turn .label {
+  font-size: 12px;
+  color: #64748b;
+  align-self: center;
+  margin-inline-end: 2px;
+}
+
+.turn button {
+  flex: 1;
+  height: 30px;
+  border-radius: 7px;
+  border: 1px solid #334155;
+  background: #1e293b;
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.turn button.side {
+  flex: 0 0 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.turn button.side:hover {
+  border-color: #64748b;
+}
+
+.turn button.active {
+  background: rgba(251, 191, 36, 0.15);
+  border-color: rgba(251, 191, 36, 0.5);
+  color: #fbbf24;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.btn {
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: 1px solid #334155;
+  background: #1e293b;
+  color: #cbd5e1;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.btn:hover {
+  background: #283548;
+}
+
+.btn.primary {
+  grid-column: span 2;
+  background: #f59e0b;
+  border-color: #f59e0b;
+  color: #0c1117;
+}
+
+.btn.primary:hover {
+  background: #fbbf24;
+}
+
+.state.compact {
+  padding: 16px 8px 10px;
+}
+
+.paths {
+  display: grid;
+  gap: 8px;
+}
+
+.paths .btn {
+  width: 100%;
+  font-family: inherit;
+}
+
+.paths .btn.primary {
+  grid-column: auto;
+}
+
+.paste-hint {
+  margin-top: 10px;
+  text-align: center;
+  font-size: 11px;
+  color: #64748b;
+}
+
+.crop-stage {
+  position: relative;
+  margin: 0 auto;
+  cursor: crosshair;
+  touch-action: none;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(51, 65, 85, 0.8);
+}
+
+.crop-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.crop-sel {
+  position: absolute;
+  border: 2px solid #fbbf24;
+  box-shadow: 0 0 0 9999px rgba(2, 6, 12, 0.55);
+  pointer-events: none;
+}
+
+.crop-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.crop-bar .hint {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.btn.small {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
+  font-family: inherit;
+}
+
+.rescan {
+  margin-top: 8px;
+  text-align: center;
+}
+
+.linkish {
+  background: none;
+  border: none;
+  color: #64748b;
+  font-size: 12px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-family: inherit;
+}
+
+.linkish:hover {
+  color: #fbbf24;
+}
+
+.linkish.strong {
+  color: #fbbf24;
+  font-weight: 600;
+}
+
+/* The one-time rating ask lives in the footer line: same height as the
+   line it replaces, never a new row. */
+.rating-ask { display: inline; color: #94a3b8; }
+.rating-ask .linkish { font-size: inherit; padding: 0; }
+
+/* Two cards side by side: position (screenshot) and game (move list). */
+body.two {
+  width: 680px;
+}
+
+.cols {
+  display: grid;
+  /* minmax(0, ...) so a nowrap caption cannot widen its column. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+
+.card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px 12px;
+  border-radius: 12px;
+  background: #111827;
+  border: 1px solid rgba(51, 65, 85, 0.7);
+}
+
+.card-head {
+  height: 40px; /* fixed: the pager must not push the game board down */
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(51, 65, 85, 0.6);
+}
+
+.card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 20px;
+}
+
+.card-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fbbf24;
+}
+
+/* Where the card's content came from, in plain words. */
+.card-sub {
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 14px;
+  color: #94a3b8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-sub.warn {
+  color: #fda4af;
+}
+
+.pager-count {
+  font-size: 11px;
+  color: #94a3b8;
+  margin-inline-end: 4px;
+  align-self: center;
+}
+
+.footer.inline {
+  margin: 0 0 0 auto;
+  font-size: 11px;
+}
+
+.card-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Hub on the left of a game card: centre what little it has. */
+.card.hub .card-body {
+  justify-content: center;
+}
+
+.card .state.compact {
+  padding: 10px 4px 8px;
+}
+
+/* Game card standing alone (nothing read from the screen, but a game found). */
+body:not(.two) .card.games {
+  margin-top: 10px;
+}
+
+.pager {
+  display: flex;
+  gap: 4px;
+  align-self: center;
+}
+
+.pager button.nav {
+  width: 24px;
+  height: 20px;
+  font-size: 14px;
+}
+
+button.nav {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  border: 1px solid #334155;
+  background: #1e293b;
+  color: #cbd5e1;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+button.nav:hover:not(:disabled) {
+  background: #283548;
+  color: #fbbf24;
+}
+
+button.nav:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.games-note {
+  font-size: 12px;
+  line-height: 1.45;
+  color: #94a3b8;
+}
+
+/* One caption line under each card's control row, same height in both. */
+.caption {
+  height: 18px;
+  line-height: 18px;
+  margin-top: 6px;
+  font-size: 11px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.caption.fen {
+  /* A FEN reads left to right in every language. */
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #64748b;
+}
+
+.game-label {
+  color: #cbd5e1;
+  font-size: 12px;
+}
+
+.board.mini {
+  width: 100%;
+  border-radius: 8px;
+}
+
+.moves {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 10px; /* same as .turn */
+}
+
+/* The game card: a cooler nuance than the position card, so the two
+   sources read as different at a glance without shouting. */
+.card.games {
+  background: #0f1a2b;
+  border-color: rgba(56, 189, 248, 0.22);
+}
+
+.card.games .card-title {
+  color: #7dd3fc;
+}
+
+.card.games .board.mini {
+  border-color: rgba(56, 189, 248, 0.25);
+}
+
+.card.games .sq.light {
+  background: #dfe6ec;
+  --coord: #6f8ea4;
+}
+
+.card.games .sq.dark {
+  background: #86a2b6;
+  --coord: #dfe6ec;
+}
+
+.card.games button.nav {
+  border-color: rgba(56, 189, 248, 0.25);
+}
+
+.card.games button.nav:hover:not(:disabled) {
+  color: #7dd3fc;
+}
+
+.move-counter {
+  min-width: 118px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 12px;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+.move-counter .num {
+  margin-inline-end: 2px;
+}
+
+.move-counter .san {
+  padding: 2px 6px;
+  border-radius: 5px;
+  color: #94a3b8;
+}
+
+.move-counter .san.active {
+  background: rgba(125, 211, 252, 0.14);
+  color: #f8fafc;
+  font-weight: 600;
+}
+
+
+
+.footer {
+  margin-top: 10px;
+  text-align: center;
+  font-size: 11px;
+  color: #475569;
+}
+
+.footer a {
+  color: #64748b;
+}
+
+.site-pill {
+  margin-inline-start: auto;
+  align-self: center;
+  flex-shrink: 0;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 1px solid #334155;
+  background: transparent;
+  color: #64748b;
+  font: 600 11px/20px inherit;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* Styled tooltip, instant, right-aligned under the pill so it never
+   leaves the popup. Replaces the slow native title. */
+.site-pill {
+  position: relative;
+}
+
+.site-pill::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 6px);
+  inset-inline-end: 0;
+  width: 230px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #334155;
+  background: #111827;
+  color: #cbd5e1;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.45;
+  text-align: start;
+  white-space: normal;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+  z-index: 20;
+}
+
+.site-pill:hover::after,
+.site-pill:focus-visible::after {
+  opacity: 1;
+}
+
+.site-pill:hover {
+  color: #cbd5e1;
+  border-color: #475569;
+}
+
+.site-pill.invite {
+  background: #f59e0b;
+  border-color: #f59e0b;
+  color: #0c1117;
+}
+
+.site-pill.invite:hover {
+  background: #fbbf24;
+}
+
+/* After the inline footer (wide layout) the footer's auto margin already
+   pushes both right; a second auto margin would split the space. */
+.footer.inline + .site-pill {
+  margin-inline-start: 10px;
+}
+
+/* On: quiet. It already did its job; a small green dot is the only signal. */
+.site-pill.on {
+  border-color: #1e293b;
+  color: #64748b;
+}
+
+.site-pill.on::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  background: rgba(52, 211, 153, 0.75);
+  vertical-align: 1px;
+}

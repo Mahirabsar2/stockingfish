@@ -1,0 +1,473 @@
+package dev.stockingfish.app;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
+import android.graphics.Typeface;
+import android.media.projection.MediaProjectionConfig;
+import android.media.projection.MediaProjectionManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
+import android.view.Gravity;
+import android.view.View;
+import android.view.WindowInsets;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.SeekBar;
+import android.widget.Switch;
+import android.widget.TextView;
+import android.widget.Toast;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/** Native, offline setup and session controls. No editable FEN, accounts or network client. */
+public final class MainActivity extends Activity {
+    static final String PREFS = "stockingfish3";
+    private static final int CAPTURE = 301, NOTIFY = 302;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final ExecutorService selfTestWorker = Executors.newSingleThreadExecutor();
+    private SharedPreferences prefs;
+    private LinearLayout shell, page, navigation;
+    private ScrollView scroll;
+    private TextView sessionTitle, sessionDetail, overlayState, notificationState, safeguardState;
+    private TextView depthValue, timeValue, diagnostic;
+    private Switch practice;
+    private Button sessionAction, testAction;
+    private volatile UciEngine testEngine;
+    private String testResult = "Run a separate engine check. This does not test screen recognition.";
+    private int destination = 0;
+    private boolean pendingCapture, testing;
+    private final Runnable refresh = new Runnable() {
+        @Override public void run() { renderStatus(); main.postDelayed(this, 1000); }
+    };
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        if (!OverlayService.running && state == null) prefs.edit().putBoolean("bot_mode", false).apply();
+        if (state != null) {
+            destination = Math.max(0, Math.min(3, state.getInt("destination", 0)));
+            pendingCapture = state.getBoolean("pending_capture", false);
+            testResult = state.getString("test_result", testResult);
+        }
+        buildShell();
+        showDestination(destination);
+    }
+
+    private void buildShell() {
+        getWindow().setStatusBarColor(UiKit.INK);
+        getWindow().setNavigationBarColor(UiKit.INK);
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        shell = UiKit.column(this);
+        shell.setBackgroundColor(UiKit.INK);
+        shell.setOnApplyWindowInsetsListener((view, insets) -> {
+            int left, top, right, bottom;
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets bars = insets.getInsets(
+                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                left = bars.left; top = bars.top; right = bars.right; bottom = bars.bottom;
+            } else {
+                left = insets.getSystemWindowInsetLeft(); top = insets.getSystemWindowInsetTop();
+                right = insets.getSystemWindowInsetRight(); bottom = insets.getSystemWindowInsetBottom();
+            }
+            view.setPadding(left, top, right, bottom);
+            return insets;
+        });
+        scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setClipToPadding(false);
+        scroll.setVerticalScrollBarEnabled(false);
+        LinearLayout.LayoutParams body = new LinearLayout.LayoutParams(-1, 0, 1);
+        shell.addView(scroll, body);
+        shell.addView(UiKit.divider(this));
+        navigation = UiKit.row(this);
+        navigation.setPadding(dp(12), dp(6), dp(12), dp(6));
+        shell.addView(navigation, new LinearLayout.LayoutParams(-1, -2));
+        setContentView(shell);
+        shell.requestApplyInsets();
+    }
+
+    private void showDestination(int index) {
+        destination = index;
+        sessionTitle = sessionDetail = overlayState = notificationState = safeguardState = null;
+        practice = null; sessionAction = null; depthValue = timeValue = diagnostic = null; testAction = null;
+        page = UiKit.column(this);
+        page.setPadding(dp(24), dp(22), dp(24), dp(28));
+        scroll.removeAllViews();
+        scroll.addView(page, new ScrollView.LayoutParams(-1, -2));
+        scroll.scrollTo(0, 0);
+        header();
+        if (index == 0) home();
+        else if (index == 1) setup();
+        else if (index == 2) engine();
+        else guide();
+        renderNavigation();
+        renderStatus();
+    }
+
+    private void header() {
+        LinearLayout row = UiKit.row(this);
+        TextView brand = text("Stockingfish", 21, UiKit.IVORY, UiKit.MEDIUM);
+        brand.setCompoundDrawablesWithIntrinsicBounds(new UiKit.Icon(this, "knight", UiKit.SAGE), null, null, null);
+        brand.setCompoundDrawablePadding(dp(9));
+        row.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
+        row.addView(UiKit.tag(this, "Preview"));
+        add(page, row, 0);
+    }
+
+    private void renderNavigation() {
+        navigation.removeAllViews();
+        String[] labels = {"Home", "Setup", "Engine", "Guide"};
+        String[] icons = {"home", "setup", "engine", "guide"};
+        for (int i = 0; i < labels.length; i++) {
+            final int target = i;
+            boolean selected = i == destination;
+            Button button = new Button(this);
+            button.setText(labels[i]); button.setAllCaps(false); button.setTextSize(12);
+            button.setTypeface(UiKit.MEDIUM);
+            button.setTextColor(selected ? UiKit.SAGE : UiKit.MUTED);
+            button.setCompoundDrawablesWithIntrinsicBounds(null,
+                    new UiKit.Icon(this, icons[i], selected ? UiKit.SAGE : UiKit.MUTED), null, null);
+            button.setCompoundDrawablePadding(dp(5));
+            button.setPadding(dp(2), dp(8), dp(2), dp(8));
+            button.setMinWidth(0); button.setMinimumWidth(0); button.setMinHeight(dp(64));
+            button.setBackground(UiKit.touch(this, selected ? UiKit.RAISED : UiKit.INK, 0, 14));
+            button.setStateListAnimator(null); button.setSelected(selected);
+            button.setContentDescription(labels[i] + (selected ? ", selected" : ""));
+            button.setOnClickListener(v -> showDestination(target));
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -2, 1);
+            params.leftMargin = dp(2); params.rightMargin = dp(2);
+            navigation.addView(button, params);
+        }
+    }
+
+    private void home() {
+        add(page, text("Your quiet advantage in practice.", 13, UiKit.MUTED, UiKit.BODY), 26);
+        TextView title = text("A clearer\nnext move.", 40, UiKit.IVORY, UiKit.DISPLAY);
+        title.setLineSpacing(0, 1.03f); heading(title); add(page, title, 10);
+        add(page, new BoardPreview(this), 24);
+        add(page, text("Board illustration · not a live position", 12, UiKit.MUTED, UiKit.BODY), 9);
+
+        LinearLayout session = card(page, 22);
+        LinearLayout row = UiKit.row(this);
+        TextView label = text("Your session", 14, UiKit.SAGE, UiKit.MEDIUM);
+        row.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
+        row.addView(text("On-device", 12, UiKit.MUTED, UiKit.MONO));
+        add(session, row, 0);
+        sessionTitle = text("", 24, UiKit.IVORY, UiKit.DISPLAY);
+        add(session, sessionTitle, 14);
+        sessionDetail = text("", 14, UiKit.MUTED, UiKit.BODY);
+        sessionDetail.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        add(session, sessionDetail, 9);
+        add(session, UiKit.divider(this), 20);
+        practice = new Switch(this);
+        practice.setText("Practice mode"); practice.setTextSize(16); practice.setTextColor(UiKit.IVORY);
+        practice.setTypeface(UiKit.MEDIUM); practice.setMinHeight(dp(56));
+        practice.setThumbTintList(UiKit.toggleColors());
+        practice.setTrackTintList(ColorStateList.valueOf(UiKit.BORDER));
+        practice.setChecked(prefs.getBoolean("bot_mode", false));
+        practice.setOnCheckedChangeListener((button, checked) -> {
+            prefs.edit().putBoolean("bot_mode", checked).apply(); renderStatus();
+        });
+        add(session, practice, 8);
+        add(session, text("Only for bot or practice games where assistance is allowed. Opponent type cannot be verified. Turning this off hides recommendations immediately.",
+                13, UiKit.MUTED, UiKit.BODY), 2);
+        sessionAction = UiKit.button(this, "Start screen scan", true, () -> {
+            if (OverlayService.running) stopCapture(); else start();
+        });
+        add(session, sessionAction, 20);
+        action(page, "Review setup", false, () -> showDestination(1), 12);
+        note(page, "Local by design", "Frames stay in memory on this phone. No uploads, accounts or analytics.", UiKit.SAGE, 22);
+        note(page, "An honest preview", "Board-theme compatibility and the live Chess.com workflow are not yet validated. Uncertain positions pause recommendations.", UiKit.WARNING, 14);
+    }
+
+    private void setup() {
+        pageTitle("Make room\nfor your board.", "A few permissions. You stay in control.");
+        LinearLayout overlay = card(page, 22);
+        section(overlay, "01", "Display over other apps");
+        overlayState = text("", 13, UiKit.SAGE, UiKit.MEDIUM); add(overlay, overlayState, 10);
+        add(overlay, text("Places the small analysis panel above your practice board. The move-arrow layer does not intercept touches.", 14, UiKit.MUTED, UiKit.BODY), 10);
+        action(overlay, "Manage overlay permission", false, () -> openSettings(
+                new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))), 16);
+
+        LinearLayout notifications = card(page, 14);
+        section(notifications, "02", "Session notifications");
+        notificationState = text("", 13, UiKit.SAGE, UiKit.MEDIUM); add(notifications, notificationState, 10);
+        add(notifications, text("A persistent capture notification includes Stop. Android 13+ asks you whether to show it; its active-app controls remain available if denied.", 14, UiKit.MUTED, UiKit.BODY), 10);
+        action(notifications, "Manage notifications", false, this::notifications, 16);
+
+        LinearLayout safeguard = card(page, 14);
+        section(safeguard, "Optional", "Pause outside Chess.com");
+        safeguardState = text("", 13, UiKit.SAGE, UiKit.MEDIUM); add(safeguard, safeguardState, 10);
+        add(safeguard, text("The optional accessibility safeguard reads foreground app names only. It cannot read screen text, passwords or board pieces, perform gestures, or capture screenshots.", 14, UiKit.MUTED, UiKit.BODY), 10);
+        action(safeguard, "Review app-switch safeguard", false, this::accessibility, 16);
+        note(page, "Fresh consent, every session", "Android screen sharing starts only after you press Start and approve Android's prompt. It cannot restart silently after capture ends.", UiKit.SAGE, 20);
+        action(page, "Back to your session", true, () -> showDestination(0), 20);
+    }
+
+    private void engine() {
+        pageTitle("Think deeper.\nStay in control.", "Stockfish 19 · offline, with bounded resources.");
+        LinearLayout limits = card(page, 22);
+        add(limits, text("Search limits", 18, UiKit.IVORY, UiKit.MEDIUM), 0);
+        add(limits, text("The first reached limit ends a search. These are maximums, not a strength rating.", 14, UiKit.MUTED, UiKit.BODY), 8);
+        depthValue = text("", 20, UiKit.SAGE, UiKit.MONO); add(limits, depthValue, 24);
+        SeekBar depth = slider("Maximum search depth", 16, UiState.depth(prefs.getInt("engine_depth", 12)) - 4);
+        add(limits, depth, 8);
+        depth.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int value, boolean user) {
+                prefs.edit().putInt("engine_depth", value + 4).apply(); updateEngineLabels();
+            }
+            @Override public void onStartTrackingTouch(SeekBar bar) { }
+            @Override public void onStopTrackingTouch(SeekBar bar) { }
+        });
+        add(limits, text("Depth 4–20", 12, UiKit.MUTED, UiKit.BODY), 0);
+        timeValue = text("", 20, UiKit.SAGE, UiKit.MONO); add(limits, timeValue, 24);
+        SeekBar time = slider("Maximum thinking time", 19,
+                (UiState.thinkMillis(prefs.getInt("engine_time_ms", 900)) - 150) / 150);
+        add(limits, time, 8);
+        time.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int value, boolean user) {
+                prefs.edit().putInt("engine_time_ms", (value + 1) * 150).apply(); updateEngineLabels();
+            }
+            @Override public void onStartTrackingTouch(SeekBar bar) { }
+            @Override public void onStopTrackingTouch(SeekBar bar) { }
+        });
+        add(limits, text("150–3000 ms per position", 12, UiKit.MUTED, UiKit.BODY), 0);
+        add(limits, UiKit.divider(this), 22);
+        add(limits, text("1 engine thread  ·  16 MiB hash\n2 inference threads  ·  about 1 scan/second", 13, UiKit.MUTED, UiKit.BODY), 16);
+        updateEngineLabels();
+        note(page, "Read the score correctly", "Evaluation is always from White's perspective. A positive score favors White. A mate score is not a centipawn score. No score appears before a verified result.", UiKit.SAGE, 16);
+        LinearLayout check = card(page, 16);
+        add(check, text("Engine health check", 20, UiKit.IVORY, UiKit.DISPLAY), 0);
+        diagnostic = text(testResult, 14, UiKit.MUTED, UiKit.BODY);
+        diagnostic.setTextIsSelectable(true);
+        diagnostic.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        add(check, diagnostic, 10);
+        testAction = UiKit.button(this, testing ? "Checking engine…" : "Run engine check", false, this::selfTest);
+        testAction.setEnabled(!testing); add(check, testAction, 18);
+    }
+
+    private void guide() {
+        pageTitle("A little guidance.\nA better session.", "Start fresh. Keep the board clear. Know the limits.");
+        LinearLayout first = card(page, 22);
+        add(first, text("Your first session", 23, UiKit.IVORY, UiKit.DISPLAY), 0);
+        guideStep(first, "1", "Choose a permitted practice game", "Use a new standard Chess.com bot game. The app can recover at most the first two plies; it cannot reliably reconstruct a game already in progress.");
+        guideStep(first, "2", "Start a screen scan", "Enable Practice mode, allow the overlay, then approve Android's screen-share prompt. Avoid opening private material while sharing your screen.");
+        guideStep(first, "3", "Give the board a moment", "Wait for a still, unobstructed board. The app tracks legal moves and pauses when pieces, history or orientation are uncertain.");
+        guideStep(first, "4", "Stop when you are finished", "Use Stop in Home, the session notification, or Android's screen-share control. New approval is required next time.");
+        LinearLayout overlay = card(page, 16);
+        add(overlay, text("A panel that stays out of your way", 23, UiKit.IVORY, UiKit.DISPLAY), 0);
+        add(overlay, text("Drag the small SF chip; tap to expand. Drag the panel title to move it. Minimize folds it back. Opacity cycles its background. Drag the lower-right resize handle. Keep the panel off the board.", 14, UiKit.MUTED, UiKit.BODY), 12);
+        note(page, "When a move disappears", "Animation, low confidence, a covered board or lost history hides the suggestion. Clear the board and wait. If history is lost, begin a new game; there is no manual position editor.", UiKit.WARNING, 16);
+        note(page, "Installation security", "This Preview is not Play-certified. A new signature does not guarantee that Play Protect accepts it. Do not disable Play Protect. Review the source and compare the published APK checksum and certificate fingerprint.", UiKit.WARNING, 16);
+        LinearLayout about = card(page, 16);
+        add(about, text("Built for local analysis", 23, UiKit.IVORY, UiKit.DISPLAY), 0);
+        add(about, text("Version " + UiState.VERSION + " · ARM64\nAndroid 8 or newer\nStockfish 19 · ONNX Runtime · Fenshot", 14, UiKit.MUTED, UiKit.BODY), 12);
+        add(about, text("No Internet permission. No screenshots are saved. Accessibility is optional and never used to recognize pieces. Not affiliated with Chess.com or the Stockfish project.", 14, UiKit.MUTED, UiKit.BODY), 14);
+        action(about, "View open-source licenses", false, this::licenses, 16);
+        action(about, "Open source repository", false, () -> openSettings(new Intent(Intent.ACTION_VIEW,
+                Uri.parse("https://github.com/Mahirabsar2/stockingfish"))), 10);
+    }
+
+    private SeekBar slider(String description, int maximum, int progress) {
+        SeekBar bar = new SeekBar(this);
+        bar.setMax(maximum); bar.setProgress(progress); bar.setMinHeight(dp(48));
+        bar.setThumbTintList(ColorStateList.valueOf(UiKit.SAGE));
+        bar.setProgressTintList(ColorStateList.valueOf(UiKit.SAGE));
+        bar.setProgressBackgroundTintList(ColorStateList.valueOf(UiKit.BORDER));
+        bar.setContentDescription(description);
+        return bar;
+    }
+    private void updateEngineLabels() {
+        if (depthValue != null) depthValue.setText("Depth " + UiState.depth(prefs.getInt("engine_depth", 12)));
+        if (timeValue != null) timeValue.setText(UiState.thinkMillis(prefs.getInt("engine_time_ms", 900)) + " ms thinking time");
+    }
+    private void pageTitle(String value, String subtitle) {
+        TextView title = text(value, 34, UiKit.IVORY, UiKit.DISPLAY); heading(title);
+        add(page, title, 30); add(page, text(subtitle, 15, UiKit.MUTED, UiKit.BODY), 12);
+    }
+    private void section(LinearLayout parent, String number, String title) {
+        add(parent, text(number, 12, UiKit.SAGE, UiKit.MONO), 0);
+        TextView name = text(title, 22, UiKit.IVORY, UiKit.DISPLAY); heading(name); add(parent, name, 10);
+    }
+    private void guideStep(LinearLayout parent, String number, String title, String body) {
+        add(parent, text(number + "  /  " + title, 15, UiKit.SAGE, UiKit.MEDIUM), 22);
+        add(parent, text(body, 14, UiKit.MUTED, UiKit.BODY), 8);
+    }
+    private void note(LinearLayout parent, String title, String body, int color, int top) {
+        LinearLayout block = UiKit.column(this);
+        block.setPadding(dp(16), dp(15), dp(16), dp(15));
+        block.setBackground(UiKit.shape(this, UiKit.SURFACE, UiKit.BORDER, 14));
+        add(block, text(title, 14, color, UiKit.MEDIUM), 0);
+        add(block, text(body, 13, UiKit.MUTED, UiKit.BODY), 8); add(parent, block, top);
+    }
+    private LinearLayout card(LinearLayout parent, int top) {
+        LinearLayout card = UiKit.card(this); add(parent, card, top); return card;
+    }
+    private void action(LinearLayout parent, String label, boolean primary, Runnable action, int top) {
+        add(parent, UiKit.button(this, label, primary, action), top);
+    }
+    private TextView text(String value, float size, int color, Typeface typeface) {
+        return UiKit.text(this, value, size, color, typeface);
+    }
+    private void heading(TextView view) { if (Build.VERSION.SDK_INT >= 28) view.setAccessibilityHeading(true); }
+    private void add(LinearLayout parent, View view, int top) { UiKit.add(parent, view, top); }
+    private int dp(float value) { return UiKit.dp(this, value); }
+    private void toast(String value) { Toast.makeText(this, value, Toast.LENGTH_LONG).show(); }
+
+    private void renderStatus() {
+        boolean mode = prefs.getBoolean("bot_mode", false), overlay = Settings.canDrawOverlays(this);
+        if (sessionTitle != null) sessionTitle.setText(UiState.sessionTitle(OverlayService.running, mode, overlay));
+        if (sessionDetail != null) {
+            String detail = OverlayService.running ? OverlayService.publicStatus
+                    : "No screen is being captured. Start a new session when your practice board is ready.";
+            if (!OverlayService.running && (OverlayService.publicStatus.contains("declined")
+                    || OverlayService.publicStatus.contains("error:") || OverlayService.publicStatus.contains("Cannot")))
+                detail = OverlayService.publicStatus;
+            if (!detail.contentEquals(sessionDetail.getText())) sessionDetail.setText(detail);
+        }
+        if (sessionAction != null) sessionAction.setText(OverlayService.running ? "Stop capture & remove overlay" : "Start screen scan");
+        if (overlayState != null) overlayState.setText(overlay ? "Allowed" : "Not allowed yet");
+        if (notificationState != null) notificationState.setText(notificationsAllowed() ? "Allowed" : "Not allowed · optional on Android 13+");
+        if (safeguardState != null) safeguardState.setText(ChessBotAccessibilityService.connected ? "Connected · app names only" : "Off · optional");
+    }
+
+    private boolean notificationsAllowed() {
+        return Build.VERSION.SDK_INT < 33 || checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED;
+    }
+    private void notifications() {
+        if (Build.VERSION.SDK_INT >= 33 && !notificationsAllowed()) {
+            pendingCapture = false; requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, NOTIFY);
+        } else openSettings(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
+    }
+    private void accessibility() {
+        new AlertDialog.Builder(this).setTitle("Optional app-switch safeguard")
+                .setMessage("This reads foreground app package names only, to pause outside Chess.com. It cannot retrieve window contents, read passwords, perform gestures, or take screenshots. Piece recognition uses separately approved screen sharing. You can leave this off and stop capture yourself.")
+                .setPositiveButton("Open accessibility settings", (dialog, which) -> openSettings(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))
+                .setNegativeButton("Not now", null).show();
+    }
+    private void openSettings(Intent intent) {
+        try { startActivity(intent); } catch (Exception e) { toast("Android could not open that settings page."); }
+    }
+    private void start() {
+        if (OverlayService.running) { toast("A session is already running."); return; }
+        if (pendingCapture) { toast("Finish the current Android permission prompt first."); return; }
+        if (!prefs.getBoolean("bot_mode", false)) { toast("Enable Practice mode first."); return; }
+        if (!Settings.canDrawOverlays(this)) { showDestination(1); toast("Allow display over other apps first."); return; }
+        new AlertDialog.Builder(this).setTitle("Share your screen for local analysis?")
+                .setMessage("Android sends screen frames to Stockingfish while capture is active. They remain in memory and are never uploaded or saved. Avoid private material. Only use a fresh bot/practice game where assistance is permitted. Stop anytime in this app, the notification, or Android's screen-share control.")
+                .setPositiveButton("Continue", (dialog, which) -> {
+                    pendingCapture = true;
+                    if (Build.VERSION.SDK_INT >= 33 && !notificationsAllowed())
+                        requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, NOTIFY);
+                    else captureConsent();
+                }).setNegativeButton("Cancel", null).show();
+    }
+    private void captureConsent() {
+        if (!prefs.getBoolean("bot_mode", false) || OverlayService.running) { pendingCapture = false; return; }
+        try {
+            MediaProjectionManager manager = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
+            Intent intent = Build.VERSION.SDK_INT >= 34
+                    ? manager.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
+                    : manager.createScreenCaptureIntent();
+            startActivityForResult(intent, CAPTURE);
+        } catch (Exception e) { pendingCapture = false; toast("Android could not open screen-share consent."); }
+    }
+    @Override public void onRequestPermissionsResult(int request, String[] names, int[] results) {
+        super.onRequestPermissionsResult(request, names, results);
+        if (request == NOTIFY) {
+            if (pendingCapture) captureConsent();
+            renderStatus();
+        }
+    }
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != CAPTURE) return;
+        pendingCapture = false;
+        if (result != RESULT_OK || data == null) {
+            OverlayService.publicStatus = "Screen sharing declined · nothing captured"; renderStatus(); return;
+        }
+        if (!prefs.getBoolean("bot_mode", false) || !Settings.canDrawOverlays(this)) {
+            toast("Practice mode and overlay permission are required. Nothing captured."); return;
+        }
+        try {
+            startForegroundService(new Intent(this, OverlayService.class).setAction(OverlayService.BEGIN)
+                    .putExtra("code", result).putExtra("data", data));
+            OverlayService.publicStatus = "Starting local scan · open a fresh practice game";
+        } catch (Exception e) { OverlayService.publicStatus = "Cannot start capture: " + e.getClass().getSimpleName(); }
+        renderStatus();
+    }
+    private void stopCapture() {
+        stopService(new Intent(this, OverlayService.class));
+        OverlayService.publicStatus = "Stopped · start a new session when ready";
+        main.postDelayed(this::renderStatus, 150);
+    }
+
+    private void selfTest() {
+        if (OverlayService.running) { toast("Stop capture before running the separate engine check."); return; }
+        if (testing) return;
+        testing = true; testResult = "Checking Stockfish identity, NNUE and a legal UCI search…";
+        diagnostic.setText(testResult); testAction.setEnabled(false); testAction.setText("Checking engine…");
+        selfTestWorker.execute(() -> {
+            String result;
+            try (UciEngine engine = new UciEngine(new File(getApplicationInfo().nativeLibraryDir, "libstockfish.so").getAbsolutePath())) {
+                testEngine = engine;
+                UciEngine.Result search = engine.analyze(ChessPosition.START_FEN, 6, 600);
+                result = "Engine check passed\n" + engine.identity + " · legal move " + search.move
+                        + " · White " + search.score.label + "\nFixed test position only. Screen recognition was not tested.";
+            } catch (Exception e) { result = "Engine check failed\n" + e.getClass().getSimpleName() + ": " + e.getMessage(); }
+            finally { testEngine = null; }
+            final String message = result;
+            main.post(() -> {
+                if (isDestroyed()) return;
+                testing = false; testResult = message;
+                if (diagnostic != null) diagnostic.setText(message);
+                if (testAction != null) { testAction.setEnabled(true); testAction.setText("Run engine check"); }
+            });
+        });
+    }
+    private void licenses() {
+        StringBuilder all = new StringBuilder("Stockingfish " + UiState.VERSION
+                + "\nApplication source: GNU GPL v3 or later. Third-party components retain their own licenses.\n\n");
+        for (String path : new String[] {"Stockfish-COPYING.txt", "Stockfish-AUTHORS.txt",
+                "models/FENSHOT-LICENSE.txt", "ONNXRuntime-LICENSE.txt"}) {
+            try (InputStream input = getAssets().open(path); ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {
+                byte[] buffer = new byte[4096]; int read;
+                while ((read = input.read(buffer)) != -1) bytes.write(buffer, 0, read);
+                all.append(path).append("\n").append(new String(bytes.toByteArray(), StandardCharsets.UTF_8)).append("\n\n");
+            } catch (Exception e) { all.append(path).append(": see the source repository.\n\n"); }
+        }
+        ScrollView content = new ScrollView(this);
+        TextView copy = text(all.toString(), 13, UiKit.IVORY, UiKit.BODY);
+        copy.setPadding(dp(20), dp(16), dp(20), dp(16)); copy.setTextIsSelectable(true); content.addView(copy);
+        new AlertDialog.Builder(this).setTitle("Open-source licenses").setView(content).setPositiveButton("Close", null).show();
+    }
+    @Override public void onBackPressed() {
+        if (destination != 0) showDestination(0); else super.onBackPressed();
+    }
+    @Override protected void onSaveInstanceState(Bundle state) {
+        state.putInt("destination", destination); state.putBoolean("pending_capture", pendingCapture);
+        state.putString("test_result", testing ? "Engine check interrupted. Run it again." : testResult);
+        super.onSaveInstanceState(state);
+    }
+    @Override protected void onResume() { super.onResume(); main.removeCallbacks(refresh); main.post(refresh); }
+    @Override protected void onPause() { main.removeCallbacks(refresh); super.onPause(); }
+    @Override protected void onDestroy() {
+        main.removeCallbacksAndMessages(null);
+        UciEngine engine = testEngine; if (engine != null) engine.cancel();
+        selfTestWorker.shutdownNow(); super.onDestroy();
+    }
+}

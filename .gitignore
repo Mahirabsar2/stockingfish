@@ -1,0 +1,22 @@
+# Generated build outputs and dependency caches
+/build/
+/dist/
+/.deps/
+/.harness/
+/.superpowers/
+node_modules/
+*.class
+*.dex
+*.apk
+*.aab
+*.aar
+*.jar
+*.log
+*.jks
+*.keystore
+*.pass
+*.pem
+local.properties
+# Native release artifacts live in GitHub Releases, never in source commits.
+/native/arm64-v8a/*.so
+# Vendored pretrained NNUE is required corresponding source input.

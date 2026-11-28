@@ -1,0 +1,47 @@
+name: Build and verify Android Preview
+on:
+  push:
+    branches: [main, release/chess-club]
+    paths-ignore: ['docs/**', '*.md']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Select preinstalled Android SDK and NDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f "$ANDROID_HOME/platforms/android-35/android.jar"
+          NDK=$(find "$ANDROID_HOME/ndk" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          test -n "$NDK"
+          echo "ANDROID_NDK_HOME=$NDK" >> "$GITHUB_ENV"
+      - name: Test core, UI state and release contracts
+        run: bash tools/test.sh
+      - name: Rebuild Stockfish from complete vendored source
+        run: bash tools/build-engine.sh
+      - name: Build unsigned APK for private off-runner signing
+        run: UNSIGNED=1 bash tools/build.sh
+      - name: Verify APK structure and create source archive
+        shell: bash
+        run: |
+          python3 tools/source-archive.py
+          python3 tests/test_release.py build/stockingfish-3.0.0-preview.1-arm64-unsigned.apk dist/stockingfish-3.0.0-preview.1-source.zip
+          sha256sum build/stockingfish-3.0.0-preview.1-arm64-unsigned.apk dist/stockingfish-3.0.0-preview.1-source.zip > build/CI-SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stockingfish-ci-unsigned
+          retention-days: 14
+          path: |
+            build/stockingfish-3.0.0-preview.1-arm64-unsigned.apk
+            build/CI-SHA256SUMS.txt
+            dist/stockingfish-3.0.0-preview.1-source.zip

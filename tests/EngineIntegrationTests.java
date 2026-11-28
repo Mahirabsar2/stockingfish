@@ -1,0 +1,22 @@
+package dev.stockingfish.app;
+
+/** Runs the packaged Android engine on an Android host, never a fake UCI implementation. */
+public final class EngineIntegrationTests {
+    public static void main(String[] args) throws Exception {
+        if (args.length != 1) throw new IllegalArgumentException("Expected executable engine path");
+        try (UciEngine engine = new UciEngine(args[0])) {
+            UciEngine.Result first = engine.analyze(ChessPosition.START_FEN, 6, 600);
+            if (!engine.identity.equals("Stockfish 19") || !UciEngine.validMove(first.move)
+                    || first.score == null) throw new AssertionError("identity/legal move/NNUE search");
+            ChessPosition next = ChessPosition.start();
+            for (ChessPosition.Move move : next.legalMoves())
+                if (move.uci().equals(first.move)) { next = next.apply(move); break; }
+            UciEngine.Result second = engine.analyze(next.fen(), 6, 600);
+            if (!UciEngine.validMove(second.move) || second.score == null || !second.fen.equals(next.fen()))
+                throw new AssertionError("persistent process, Black position and score");
+            System.out.println("PASS " + engine.identity + " identity, embedded NNUE, two legal UCI searches, persistent process, both sides");
+            System.out.println("Start: " + first.move + " White " + first.score.label
+                    + "; next: " + second.move + " White " + second.score.label);
+        }
+    }
+}

@@ -1,0 +1,1032 @@
+:root {
+  color-scheme: dark;
+  --bg: #0c1117;
+  --card: #131a23;
+  --border: #263242;
+  --text: #cbd5e1;
+  --muted: #7a8da9; /* was #64748b: 4.0:1 on --bg, fails WCAG AA; now 5.6:1 */
+  --accent: #f59e0b;
+  --accent-soft: rgba(245, 158, 11, 0.12);
+  --rose: #fb7185;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px 20px 28px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 16px;
+  padding-bottom: 28px;
+}
+
+.brand {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  color: #f1f5f9;
+  letter-spacing: -0.02em;
+}
+
+.brand-accent {
+  color: var(--accent);
+}
+
+.tagline {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  flex: 1;
+}
+
+.gh-link {
+  color: var(--muted);
+  font-size: 14px;
+  text-decoration: none;
+  border: 1px solid var(--border);
+  padding: 6px 14px;
+  border-radius: 8px;
+}
+
+.gh-link:hover {
+  color: var(--text);
+  border-color: var(--muted);
+}
+
+/* Language picker: same quiet chip as the GitHub link, opens a list of
+   flag + native name. Logical properties so it mirrors in fa/ar. */
+.header-end {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lang-picker {
+  position: relative;
+}
+
+.lang-picker summary {
+  list-style: none;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 14px;
+  border: 1px solid var(--border);
+  padding: 6px 12px;
+  border-radius: 8px;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.lang-picker summary::-webkit-details-marker {
+  display: none;
+}
+
+.lang-picker summary:hover,
+.lang-picker[open] summary {
+  color: var(--text);
+  border-color: var(--muted);
+}
+
+.lang-picker ul {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + 6px);
+  z-index: 20;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  min-width: 190px;
+  max-height: 70vh;
+  overflow-y: auto;
+  background: #131923;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.lang-picker a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 7px;
+  color: var(--text);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.lang-picker a:hover {
+  background: rgba(148, 163, 184, 0.12);
+}
+
+.lang-picker a[aria-current="true"] {
+  color: var(--accent);
+}
+
+.idle-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  align-items: stretch;
+}
+
+.ext-panel {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+  overflow: hidden;
+}
+
+.demo-media {
+  position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border);
+}
+
+.demo-media video {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* Reserve the box before the poster loads (1748x1080 video, 960x594
+     poster: same ratio), or the panel below it jumps (CLS). */
+  aspect-ratio: 1748 / 1080;
+}
+
+.ext-panel-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  padding: 18px 20px 20px;
+}
+
+.ext-panel-note {
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  text-align: center;
+}
+
+.ext-panel-meta {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  column-gap: 18px;
+  row-gap: 6px;
+}
+
+.ext-panel-meta span {
+  color: var(--muted);
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ext-panel-meta span::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.7;
+}
+
+.ext-panel-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.demo-scanline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, rgba(245, 158, 11, 0.85), transparent);
+  box-shadow: 0 0 18px 4px rgba(245, 158, 11, 0.25);
+  /* Duration matches the demo video (16.2s); single sweep aligned with
+     the popup moment (~5s in). */
+  animation: demo-scan 16.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  pointer-events: none;
+}
+
+@keyframes demo-scan {
+  0%, 30% { transform: translateY(0); opacity: 0; }
+  32% { opacity: 1; }
+  38% { transform: translateY(min(44vh, 460px)); opacity: 1; }
+  41% { opacity: 0; }
+  42%, 100% { transform: translateY(0); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-scanline { animation: none; opacity: 0; }
+}
+
+.demo-replay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(12, 17, 23, 0.55);
+  border: none;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.demo-replay:hover {
+  background: rgba(12, 17, 23, 0.35);
+}
+
+@media (max-width: 900px) {
+  .idle-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dropzone {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border: 2px dashed var(--border);
+  border-radius: 16px;
+  background: var(--card);
+  cursor: pointer;
+  min-height: 380px;
+  transition: border-color 0.15s, background 0.15s;
+  text-align: center;
+  padding: 40px;
+}
+
+.dropzone::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: repeating-conic-gradient(rgba(148, 163, 184, 0.07) 0% 25%, transparent 0% 50%);
+  background-size: 168px 168px;
+  background-position: center;
+  -webkit-mask-image: radial-gradient(ellipse 90% 80% at 50% 45%, black, transparent 78%);
+  mask-image: radial-gradient(ellipse 90% 80% at 50% 45%, black, transparent 78%);
+  opacity: 0.7;
+  transition: opacity 0.25s;
+  pointer-events: none;
+}
+
+.dropzone::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: radial-gradient(ellipse 55% 45% at 50% 42%, rgba(245, 158, 11, 0.06), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.25s;
+  pointer-events: none;
+}
+
+.dropzone > * {
+  position: relative;
+  z-index: 1;
+}
+
+.dropzone:hover,
+.dropzone-active {
+  border-color: var(--accent);
+  background: #151d28;
+}
+
+.dropzone:hover::before,
+.dropzone-active::before {
+  opacity: 1;
+}
+
+.dropzone:hover::after,
+.dropzone-active::after {
+  opacity: 1;
+}
+
+.dropzone-active::before {
+  background: repeating-conic-gradient(rgba(245, 158, 11, 0.07) 0% 25%, transparent 0% 50%);
+  background-size: 168px 168px;
+  background-position: center;
+}
+
+.drop-title {
+  font-size: 24px;
+  font-weight: 600;
+  color: #f1f5f9;
+}
+
+.drop-sub {
+  color: var(--text);
+  font-size: 15px;
+}
+
+.drop-sub kbd {
+  background: #1e293b;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  padding: 1px 7px;
+  font-size: 13px;
+}
+
+.drop-hint {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Under the hint, inside the drop area: the other way in, without a picture. */
+.setup-link {
+  margin-top: 14px;
+  padding: 8px 12px;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.setup-link:hover {
+  color: var(--accent);
+}
+
+.noboard {
+  color: var(--rose);
+  font-size: 14px;
+  margin-top: 8px;
+}
+
+.scan-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  color: var(--text);
+  font-size: 16px;
+}
+
+.spinner {
+  width: 34px;
+  height: 34px;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.result {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 24px;
+}
+
+.media-row {
+  display: grid;
+  grid-template-columns: 1fr 44px 1fr;
+  gap: 12px;
+  align-items: center;
+}
+
+.shot-card {
+  margin: 0 auto;
+  width: 100%;
+  /* Less than the room under the header: the board's card also holds the two rows of spare pieces. */
+  max-width: clamp(240px, calc(100vh - 500px), 560px);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+}
+
+.shot-frame {
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0a0e14;
+  border: 1px solid #1a2432;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.shot-frame img {
+  max-width: 100%;
+  max-height: 100%;
+  display: block;
+}
+
+.shot-card figcaption {
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.result-board {
+  width: 100%;
+}
+
+/* A position set up by hand has no picture beside it: the board alone, in the middle. */
+.media-row.media-solo {
+  grid-template-columns: 1fr;
+}
+
+/* The board is an editor. Its frame must not cut off a piece that is
+   carried in from the palette or dragged off the board, and the board
+   brings its own corners. */
+.board-card {
+  gap: 8px;
+}
+
+.board-frame {
+  overflow: visible;
+  border: none;
+  background: none;
+  border-radius: 0;
+}
+
+.board-host .ls-board,
+.board-host .ls-squares {
+  border-radius: 6px;
+}
+
+/* The hand: open over a piece that can be picked up, closed while it is
+   carried, on the board and from the palette alike. (With the bin or a
+   piece in hand the editor sets its own pointer, which wins.) */
+.board-host .ls-board {
+  --ls-piece-cursor: grab;
+}
+
+/* It stays a hand once a piece is picked: while the button is down on it
+   (the board holds the mouse then, so the board's pointer is the one
+   shown) and, after a click, on the way to the square it is to go to. */
+.board-host .ls-board:has(.ls-mark-select) {
+  cursor: grab;
+}
+
+/* And closed while the piece is carried (stated here because the rule above outweighs Lightsquare's own). */
+.board-host .ls-board:has(.ls-piece.ls-dragging) {
+  cursor: grabbing;
+}
+
+.board-host .ls-board .ls-piece.ls-dragging,
+body:has(.ls-layer > .ls-piece.ls-dragging),
+body:has(.ls-layer > .ls-piece.ls-dragging) .spare {
+  cursor: grabbing;
+}
+
+/* A row of the palette: the hand, six pieces, the eraser, each a square.
+   The order is the board's, left to right, in every language. */
+.spares {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 2px;
+  direction: ltr;
+}
+
+.spare {
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  /* A finger that starts on a piece carries it: the page must not scroll instead. */
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.spare:hover {
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--text);
+}
+
+.spare.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* A spare piece can be dragged onto the board. */
+.spare:has(.spare-piece) {
+  cursor: grab;
+}
+
+.spare-piece {
+  width: 100%;
+  height: 100%;
+  background-position: center;
+  background-size: 90%;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+.spare-tool svg {
+  width: 62%;
+  height: 62%;
+  pointer-events: none;
+}
+
+/* The eraser in hand is red, not amber: it takes things away. */
+.spare-erase:hover {
+  color: #fb7185;
+}
+
+.spare-erase.on {
+  background: rgba(225, 29, 72, 0.16);
+  border-color: #e11d48;
+  color: #fb7185;
+}
+
+.transform-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+}
+
+.transform-arrow svg {
+  width: 44px;
+  height: 44px;
+  animation: nudge 1.6s ease-in-out infinite;
+}
+
+@keyframes nudge {
+  0%,
+  100% {
+    transform: translateX(0);
+    opacity: 0.7;
+  }
+  50% {
+    transform: translateX(6px);
+    opacity: 1;
+  }
+}
+
+/* A phone: the board must be large enough to edit with a finger, so it
+   takes the full width, and the screenshot sits small above it. */
+@media (max-width: 700px) {
+  .media-row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+    justify-items: center;
+  }
+  .transform-arrow,
+  [dir="rtl"] .transform-arrow {
+    transform: rotate(90deg);
+    height: 28px;
+  }
+  .transform-arrow svg {
+    width: 26px;
+    height: 26px;
+  }
+  .shot-card {
+    padding: 8px;
+  }
+  /* The screenshot, small. (Not the board's card, which comes first when there is no picture.) */
+  .media-row > .shot-card:not(.board-card) {
+    max-width: 150px;
+  }
+  .media-row > .shot-card:not(.board-card) figcaption {
+    display: none;
+  }
+  .board-card {
+    max-width: none;
+  }
+}
+
+.board-host {
+  width: 100%;
+}
+
+/* Right-to-left (fa, ar): the layout mirrors, so the screenshot -> board
+   arrow points the other way; a FEN, the board and Ctrl+V stay LTR. */
+[dir="rtl"] .transform-arrow {
+  transform: scaleX(-1);
+}
+
+[dir="rtl"] .fen,
+[dir="rtl"] .board-host,
+[dir="rtl"] .result-board {
+  direction: ltr;
+  text-align: left;
+}
+
+.result-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.btn-rescan {
+  gap: 8px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.btn-rescan:hover {
+  color: var(--text);
+}
+
+.btn-rescan svg {
+  width: 16px;
+  height: 16px;
+}
+
+.warning {
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  color: #fbbf24;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 14px;
+}
+
+.fen-label {
+  color: var(--muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.fen-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.fen {
+  flex: 1;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  word-break: break-all;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.control-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.control-label {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.toggle {
+  display: flex;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  overflow: hidden;
+}
+
+.toggle button {
+  width: 76px;
+  height: 36px;
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.toggle button.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Castling: a line per colour, its king, then Kingside and Queenside,
+   ticked when that castling is still allowed. They were four "O-O"
+   buttons told apart only by a king's outline. */
+.castling {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  direction: ltr;
+}
+
+.castling-side {
+  display: grid;
+  grid-template-columns: 30px 1fr 1fr;
+  align-items: center;
+  gap: 6px;
+}
+
+.castling-king {
+  width: 30px;
+  height: 30px;
+  display: flex;
+}
+
+.castling-king .spare-piece {
+  background-size: 100%;
+}
+
+.castling-right {
+  height: 34px;
+  min-width: 96px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.castling-right svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  visibility: hidden;
+}
+
+.castling-right.on {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.castling-right.on svg {
+  visibility: visible;
+}
+
+.castling-right:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+  pointer-events: none;
+}
+
+.toggle button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.panel-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 42px;
+  padding: 0 18px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn:hover {
+  border-color: var(--muted);
+}
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #0c1117;
+  font-weight: 600;
+}
+
+.btn-primary:hover {
+  background: #fbbf24;
+  border-color: #fbbf24;
+}
+
+.btn-quiet {
+  height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+.install-btn {
+  /* min-width, not width: "Toevoegen aan Chrome" and other translations
+     are longer than "Add to Chrome" and overflowed a fixed 148px. */
+  min-width: 148px;
+  padding: 0 16px;
+  white-space: nowrap;
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.install-btn:hover {
+  color: var(--text);
+  border-color: var(--muted);
+}
+
+.install-btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #0c1117;
+  font-weight: 600;
+}
+
+.install-btn.primary:hover {
+  background: #fbbf24;
+  border-color: #fbbf24;
+}
+
+@media (max-width: 700px) {
+  .install-hero {
+    display: none;
+  }
+  .header {
+    align-items: center;
+    padding-bottom: 20px;
+  }
+  .tagline {
+    display: none;
+  }
+  .header-end {
+    margin-inline-start: auto;
+  }
+}
+
+.footer {
+  padding-top: 20px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.footer a {
+  color: var(--muted);
+}
+
+.footer .contact {
+  white-space: nowrap;
+}
+
+/* A wide screen, as on Lichess's editor: the picture and the board side
+   by side, and what is done with the position (FEN, side to move,
+   castling, the buttons) in a column on the right. The cards then have
+   the whole height of the window, less the header and the footer, and
+   are as large as that and the width allow. 1.253 is a board card's
+   height for its width: the board, the two rows of spare pieces, the
+   caption. */
+@media (min-width: 1180px) {
+  .page:has(main.result) {
+    max-width: 1760px;
+  }
+  .result {
+    --card: clamp(240px, calc((100vh - 215px) * 0.795), 720px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    align-items: center;
+    gap: 28px;
+  }
+  .shot-card {
+    max-width: var(--card);
+  }
+  /* A position set up by hand: the board and the column beside it are one group, in the middle of the page. */
+  .result:has(.media-solo) {
+    grid-template-columns: minmax(0, var(--card)) 320px;
+    justify-content: center;
+  }
+  .panel-bottom,
+  .controls {
+    flex-direction: column;
+    align-items: stretch;
+    flex-wrap: nowrap;
+  }
+  .controls {
+    gap: 12px;
+  }
+  .control-group {
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  .control-group .btn {
+    flex: 1;
+  }
+  /* The main action first, at the top of its column. */
+  .actions {
+    flex-direction: column-reverse;
+    flex-wrap: nowrap;
+  }
+  .actions .btn {
+    width: 100%;
+  }
+  .castling-group {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .castling-right {
+    min-width: 0;
+  }
+  /* The three whole-board buttons share one line. */
+  .presets {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .presets .btn {
+    padding: 0 8px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+}

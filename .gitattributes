@@ -1,0 +1,9 @@
+*.bin binary
+*.nnue binary
+*.onnx binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+# Preserve upstream files byte-for-byte, including intentional Markdown line breaks.
+vendor/** whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab
