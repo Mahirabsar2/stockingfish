@@ -1,0 +1,29 @@
+Stockfish 19 Lite for Stockingfish
+================================
+
+Derived from Stockfish.js v19.0.1 by Nathan Rugg and the Stockfish developers:
+https://github.com/nmrugg/stockfish.js/tree/v19.0.1
+
+This application builds the corresponding C++ source as native Android ARM64
+PIE with USE_LITE_NET. It does not rename a full-network engine or execute a
+JavaScript/WASM distribution.
+
+Corresponding source and authors:
+vendor/stockfish-lite/src
+vendor/stockfish-lite/AUTHORS
+vendor/stockfish-lite/Copying.txt
+
+Android build instructions and local compiler flags:
+tools/build-engine.sh
+
+Embedded Lite network:
+nn-61e7af4bb97d.nnue
+SHA256: 61e7af4bb97d51eeeb25d322916f86513b5cd3a827ce189c98c6e31946f99e5b
+
+Stockfish is free software under GNU GPL version 3 or later.
+The full license is included as Stockfish-COPYING.txt.
+Matching complete application/engine source is distributed with this release:
+https://github.com/Mahirabsar2/stockingfish/releases
+
+Full strength means Skill Level 20 and UCI_LimitStrength false for this Lite
+configuration. No fixed or independently measured playing rating is claimed.

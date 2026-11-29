@@ -13,7 +13,8 @@ class SourceContract(unittest.TestCase):
     def test_version_and_privacy(self):
         manifest = ET.parse(ROOT / 'AndroidManifest.xml').getroot()
         self.assertEqual(manifest.attrib['package'], 'dev.stockingfish.rebuild')
-        self.assertEqual(manifest.attrib[A + 'versionName'], '3.0.0-preview.2')
+        self.assertEqual(manifest.attrib[A + 'versionName'], '3.0.0-preview.3')
+        self.assertEqual(manifest.attrib[A + 'versionCode'], '30003')
         self.assertGreaterEqual(int(manifest.attrib[A + 'versionCode']), 30001)
         permissions = {p.attrib[A + 'name'] for p in manifest.findall('uses-permission')}
         self.assertNotIn('android.permission.INTERNET', permissions)
@@ -47,8 +48,15 @@ class SourceContract(unittest.TestCase):
         self.assertIn('secrets.STOCKINGFISH_KEY_ALIAS', workflow)
         self.assertIn('APKSIGNER=$(find', workflow)
         self.assertIn('APKSIGNER" sign', workflow)
-        self.assertIn('path: build/stockingfish-3.0.0-preview.2-arm64.apk', workflow)
-        self.assertNotIn('path: build/stockingfish-3.0.0-preview.2-arm64-unsigned.apk', workflow)
+        self.assertIn('path: build/stockingfish-3.0.0-preview.3-arm64.apk', workflow)
+        self.assertNotIn('path: build/stockingfish-3.0.0-preview.3-arm64-unsigned.apk', workflow)
+        self.assertIn('node tests/js/theme-recognition.cjs', workflow)
+        self.assertLess(workflow.index('APKSIGNER" sign'), workflow.index('Upload APK only'))
+        self.assertIn('path: dist/stockingfish-3.0.0-preview.3-source.zip', workflow)
+        self.assertEqual(workflow.count('actions/upload-artifact@v4'), 2)
+        self.assertIn('libstockfish-lite.so', (ROOT / 'tools/build.sh').read_text())
+        self.assertIn('Stockfish-Lite-PROVENANCE.txt', (ROOT / 'THIRD_PARTY_NOTICES.md').read_text())
+        self.assertIn('USE_LITE_NET', (ROOT / 'tools/build-engine.sh').read_text())
 
     def test_persistent_overlay_and_offline_controls(self):
         service = (ROOT / 'src/dev/stockingfish/app/OverlayService.java').read_text()
@@ -67,19 +75,46 @@ class SourceContract(unittest.TestCase):
         service = (ROOT / 'src/dev/stockingfish/app/OverlayService.java').read_text()
         recognizer = (ROOT / 'src/dev/stockingfish/app/BoardRecognizer.java').read_text()
         overlay = (ROOT / 'src/dev/stockingfish/app/OverlayViews.java').read_text()
-        self.assertIn('Learn theme', overlay)
+        self.assertIn('Learn theme', service)
         self.assertIn('untouched standard starting position', service)
+        self.assertIn('TYPE_APPLICATION_OVERLAY', service)
+        self.assertIn('notification()', service)
+        self.assertIn('publicResult=show?cache:null;publicConfidence=show?confidence:0;', service)
+        self.assertIn('setVisibility(cleanCapture?View.INVISIBLE:View.VISIBLE)', service)
         self.assertIn('beginLearning(whiteBottom)', service)
-        self.assertIn('panelBounds', service)
+        self.assertNotIn('panelBounds', service)
+        self.assertIn('hiddenAfterNs=System.nanoTime()', service)
         self.assertIn('RectF.intersects', recognizer)
         self.assertIn('ThemeTemplates.learn', recognizer)
         self.assertIn('lastGeometry', recognizer)
         self.assertNotIn('FileOutputStream', (ROOT / 'src/dev/stockingfish/app/ThemeTemplates.java').read_text())
 
     def test_full_engine_source(self):
-        base = ROOT / 'vendor/stockfish/stockfish'
-        for name in ['src/main.cpp', 'src/Makefile', 'src/nn-1a298aa575a0.nnue', 'Copying.txt']:
+        import hashlib
+        base = ROOT / 'vendor/stockfish-lite'
+        for name in ['src/main.cpp', 'src/Makefile', 'src/nn-61e7af4bb97d.nnue', 'src/nnue/features/p_hm.cpp', 'Copying.txt', 'AUTHORS']:
             self.assertTrue((base / name).is_file(), name)
+        self.assertTrue((base / 'src/nn-61e7af4bb97d.nnue').is_file())
+        self.assertEqual(hashlib.sha256((base / 'src/nn-61e7af4bb97d.nnue').read_bytes()).hexdigest(),
+                         '61e7af4bb97d51eeeb25d322916f86513b5cd3a827ce189c98c6e31946f99e5b')
+        script = (ROOT / 'tools/build-engine.sh').read_text()
+        self.assertIn('-DUSE_LITE_NET', script)
+        self.assertIn('libstockfish-lite.so', script)
+
+    def test_neon_highlights_and_real_bar(self):
+        service = (ROOT / 'src/dev/stockingfish/app/OverlayService.java').read_text()
+        overlay = (ROOT / 'src/dev/stockingfish/app/OverlayViews.java').read_text()
+        activity = (ROOT / 'src/dev/stockingfish/app/MainActivity.java').read_text()
+        self.assertIn('class HighlightLayer', overlay)
+        self.assertIn('if (destination)', overlay)
+        self.assertIn('getLocationOnScreen(origin)', overlay)
+        self.assertIn('drawEvaluation(canvas)', overlay)
+        self.assertNotIn('AnalysisPanel', service)
+        self.assertNotIn('ArrowLayer', overlay)
+        self.assertIn('cleanCapture', service)
+        self.assertIn('"Logs"', activity)
+        self.assertIn('onboarding', activity)
+        self.assertIn('SessionLog', activity)
 
     def test_no_committed_private_outputs(self):
         import subprocess
@@ -93,7 +128,7 @@ def inspect_artifacts(apk, source):
     with zipfile.ZipFile(apk) as package:
         names = set(package.namelist())
         for path in ['AndroidManifest.xml', 'classes.dex', 'assets/models/chess-tiles-v2.onnx',
-                     'lib/arm64-v8a/libstockfish.so', 'lib/arm64-v8a/libc++_shared.so',
+                     'lib/arm64-v8a/libstockfish-lite.so', 'lib/arm64-v8a/libc++_shared.so',
                      'lib/arm64-v8a/libonnxruntime.so', 'lib/arm64-v8a/libonnxruntime4j_jni.so']:
             assert path in names, path
         assert 'assets/stockfish' not in names, 'duplicate engine asset'
@@ -106,7 +141,11 @@ def inspect_artifacts(apk, source):
             assert not name.endswith(('.apk', '.jks', '.keystore', '.pass', '.class', '.dex', '.so')), name
             assert not any(p in path.parts for p in ['.git', '.harness', 'node_modules', '.deps', 'build']), name
         assert any(n.endswith('src/dev/stockingfish/app/MainActivity.java') for n in names)
-        assert any(n.endswith('vendor/stockfish/stockfish/src/main.cpp') for n in names)
+        assert any(n.endswith('vendor/stockfish-lite/src/main.cpp') for n in names)
+        assert any(n.endswith('vendor/stockfish-lite/src/nn-61e7af4bb97d.nnue') for n in names)
+        assert any(n.endswith('assets/Stockfish-Lite-PROVENANCE.txt') for n in names)
+        revisions = [n for n in names if n.endswith('/SOURCE_REVISION.txt')]
+        assert len(revisions) == 1
         assert archive.testzip() is None
     print('PASS APK contents, source archive exclusions and ZIP integrity')
 

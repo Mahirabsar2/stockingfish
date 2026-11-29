@@ -25,7 +25,9 @@ final class BoardGeometry {
         }
         if(!found.isEmpty()){
             List<Box> fast=new ArrayList<>();
-            for(Box box:found){Box b=refine(pixels,width,height,box,Math.max(3,box.size/100));put(fast,b,4);}
+            // Palette scores plateau inside a square. Search beyond the coarse-grid
+            // pruning radius, then refine at pixel resolution to recover the edge.
+            for(Box box:found){Box b=refine(pixels,width,height,box,Math.max(8,box.size/50));b=refine(pixels,width,height,b,2);put(fast,b,4);}
             return fast;
         }
         double[] rows=new double[height],cols=new double[width];

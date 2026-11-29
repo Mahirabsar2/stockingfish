@@ -2,12 +2,12 @@ package dev.stockingfish.app;
 
 /** Pure presentation rules shared by the activity, overlay and JVM tests. */
 final class UiState {
-    static final String VERSION = "3.0.0-preview.2";
+    static final String VERSION = "3.0.0-preview.3";
     private UiState() { }
 
     static int depth(int value) { return Math.max(4, Math.min(20, value)); }
     static int thinkMillis(int value) { return Math.max(100, Math.min(5000, value)); }
-    static int elo(int value) { return value <= 0 ? 0 : Math.max(1320, Math.min(3190, value)); }
+    static int elo(int value) { return value <= 0 || value >= 3190 ? 0 : Math.max(1320, value); }
     static String eloLabel(int value) { return elo(value) == 0 ? "Full strength" : elo(value) + " Elo (approx.)"; }
     static int scanOverlayVisibility(boolean stopped) { return stopped ? 8 : 0; }
     static boolean targetMatches(String pkg, boolean appOnly) {

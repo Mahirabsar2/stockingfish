@@ -43,6 +43,10 @@ public final class MainActivity extends Activity {
     private ScrollView scroll;
     private TextView sessionTitle, sessionDetail, overlayState, notificationState, safeguardState;
     private TextView depthValue, timeValue, diagnostic;
+    private TextView liveMove, liveScore, liveDetails, liveCandidates, logBody;
+    private LiveEvalBar liveBar;
+    private String logFilter="";
+    private boolean freshTheme=true, freshWhite=true;
     private ControlPanel engineControls;
     private Switch practice;
     private Button sessionAction, testAction;
@@ -57,14 +61,16 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        SessionLog.initialize(new File(getFilesDir(), "analysis-events.log"));
         if (!OverlayService.running && state == null) prefs.edit().putBoolean("bot_mode", false).apply();
         if (state != null) {
-            destination = Math.max(0, Math.min(3, state.getInt("destination", 0)));
+            destination = Math.max(0, Math.min(4, state.getInt("destination", 0)));
             pendingCapture = state.getBoolean("pending_capture", false);
             testResult = state.getString("test_result", testResult);
         }
         buildShell();
         showDestination(destination);
+        if (state == null && prefs.getInt("onboarding", 0) < 3) main.post(() -> onboarding(0));
     }
 
     private void buildShell() {
@@ -106,6 +112,7 @@ public final class MainActivity extends Activity {
         if (engineControls != null) { engineControls.destroy(); engineControls = null; }
         sessionTitle = sessionDetail = overlayState = notificationState = safeguardState = null;
         practice = null; sessionAction = null; depthValue = timeValue = diagnostic = null; testAction = null;
+        liveMove = liveScore = liveDetails = liveCandidates = logBody = null; liveBar = null;
         page = UiKit.column(this);
         page.setPadding(dp(24), dp(22), dp(24), dp(28));
         scroll.removeAllViews();
@@ -115,7 +122,8 @@ public final class MainActivity extends Activity {
         if (index == 0) home();
         else if (index == 1) setup();
         else if (index == 2) engine();
-        else guide();
+        else if (index == 3) guide();
+        else logs();
         renderNavigation();
         renderStatus();
         if (prefs.getInt("reduce_motion", 0) == 0) { page.setAlpha(0f); page.setTranslationY(dp(10)); page.animate().alpha(1f).translationY(0f).setDuration(200).start(); }
@@ -133,8 +141,8 @@ public final class MainActivity extends Activity {
 
     private void renderNavigation() {
         navigation.removeAllViews();
-        String[] labels = {"Home", "Setup", "Engine", "Guide"};
-        String[] icons = {"home", "setup", "engine", "guide"};
+        String[] labels = {"Home", "Setup", "Engine", "Guide", "Logs"};
+        String[] icons = {"home", "setup", "engine", "guide", "logs"};
         for (int i = 0; i < labels.length; i++) {
             final int target = i;
             boolean selected = i == destination;
@@ -158,11 +166,8 @@ public final class MainActivity extends Activity {
     }
 
     private void home() {
-        add(page, text("Your quiet advantage in practice.", 13, UiKit.MUTED, UiKit.BODY), 26);
-        TextView title = text("A clearer\nnext move.", 40, UiKit.IVORY, UiKit.DISPLAY);
-        title.setLineSpacing(0, 1.03f); heading(title); add(page, title, 10);
-        add(page, new BoardPreview(this), 24);
-        add(page, text("Board illustration · not a live position", 12, UiKit.MUTED, UiKit.BODY), 9);
+        pageTitle("See the next move.", "Stockfish 19 Lite · offline practice analysis");
+        liveAnalysis();
 
         LinearLayout session = card(page, 22);
         LinearLayout row = UiKit.row(this);
@@ -194,7 +199,9 @@ public final class MainActivity extends Activity {
         add(session, sessionAction, 20);
         action(page, "Review setup", false, () -> showDestination(1), 12);
         note(page, "Local by design", "Frames stay in memory on this phone. No uploads, accounts or analytics.", UiKit.SAGE, 22);
-        note(page, "An honest preview", "Board-theme compatibility and the live Chess.com workflow are not yet validated. Uncertain positions pause recommendations.", UiKit.WARNING, 14);
+        action(page, "Learn a fresh board theme", false, this::learnCurrentTheme, 12);
+        action(page, "View moves & errors", false, () -> showDestination(4), 12);
+        note(page, "No floating controls", "Only source/destination squares and evaluation appear above your board. Pause, Learn theme and Stop live in the notification. Uncertain positions hide highlights; check Logs for the reason.", UiKit.SAGE, 14);
     }
 
     private void setup() {
@@ -202,7 +209,7 @@ public final class MainActivity extends Activity {
         LinearLayout overlay = card(page, 22);
         section(overlay, "01", "Display over other apps");
         overlayState = text("", 13, UiKit.SAGE, UiKit.MEDIUM); add(overlay, overlayState, 10);
-        add(overlay, text("Places the small analysis panel above your practice board. The move-arrow layer does not intercept touches.", 14, UiKit.MUTED, UiKit.BODY), 10);
+        add(overlay, text("Places precise source/destination square highlights and an evaluation bar above your practice board. No floating SF bubble. The analysis layer does not intercept touches.", 14, UiKit.MUTED, UiKit.BODY), 10);
         action(overlay, "Manage overlay permission", false, () -> openSettings(
                 new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))), 16);
 
@@ -222,7 +229,7 @@ public final class MainActivity extends Activity {
     }
 
     private void engine() {
-        pageTitle("Set your tempo.\nChoose your strength.", "Stockfish 19 · offline · full strength by default.");
+        pageTitle("Set your tempo.\nChoose your strength.", "Stockfish 19 Lite · offline · full strength by default.");
         engineControls = new ControlPanel(this, prefs);
         LinearLayout.LayoutParams controlsLayout = new LinearLayout.LayoutParams(-1, dp(1240));
         controlsLayout.topMargin = dp(12);
@@ -247,18 +254,156 @@ public final class MainActivity extends Activity {
         guideStep(first, "3", "Give the board a moment", "Wait for a still, unobstructed board. The app tracks legal moves and pauses when pieces, history or orientation are uncertain.");
         guideStep(first, "4", "Stop when you are finished", "Use Stop in Home, the session notification, or Android's screen-share control. New approval is required next time.");
         LinearLayout overlay = card(page, 16);
-        add(overlay, text("A panel that stays out of your way", 23, UiKit.IVORY, UiKit.DISPLAY), 0);
-        add(overlay, text("Drag the small SF chip; tap to expand. Drag the panel title to move it. Minimize folds it back. Opacity cycles its background. Drag the lower-right resize handle. Keep the panel off the board.", 14, UiKit.MUTED, UiKit.BODY), 12);
-        note(page, "Classic and neon piece themes", "If the grid is found but pieces remain uncertain, open a fresh untouched standard game. Expand the floating panel, tap Learn theme and confirm White or Black at the bottom. The app learns that piece artwork in memory for this screen-share session. Keep the full board uncovered; relearn after a theme change. Never confirm a position after moves have been played.", UiKit.SAGE, 16);
+        add(overlay, text("Precise squares. No SF bubble.", 23, UiKit.IVORY, UiKit.DISPLAY), 0);
+        add(overlay, text("The piece's source square has a neon outline only. The destination has the same outline plus a transparent fill. The black/white bar is outside the board, vertical when a side margin fits or horizontal below it. Source and destination map to the detected grid in either orientation. Controls are in the notification, not on your board.", 14, UiKit.MUTED, UiKit.BODY), 12);
+        note(page, "Classic and neon piece themes", "Green/blue/purple are board colors, not piece identities. Chess.com lets you mix boards, piece sets and temporary event art. Use Learn a fresh board theme on Home or Learn theme in the notification, then confirm the untouched standard start and bottom side. Two still frames train this session only. Relearn after changing art. 3D/perspective boards and arbitrary midgame starts are unsupported.", UiKit.SAGE, 16);
+        LinearLayout palette = card(page, 16);
+        add(palette, text("Your move-color legend", 23, UiKit.IVORY, UiKit.DISPLAY), 0);
+        for (AnalysisStyle.Quality quality : new AnalysisStyle.Quality[]{AnalysisStyle.Quality.EXCELLENT, AnalysisStyle.Quality.BEST, AnalysisStyle.Quality.GREAT, AnalysisStyle.Quality.BRILLIANT, AnalysisStyle.Quality.BOOK}) {
+            add(palette, text(quality == AnalysisStyle.Quality.BOOK ? "Book / good / inaccuracy / mistake / miss / blunder · brown" : quality.label, 14, quality.color, UiKit.MEDIUM), 12);
+        }
+        add(palette, text("Local Stockfish-based estimates, not Chess.com Game Review grades. Great uses a large searched alternative gap; Brilliant uses a conservative searched sacrifice heuristic. Book covers a small named opening seed. No invented labels for unverified positions.", 12, UiKit.MUTED, UiKit.BODY), 14);
+        action(page, "Replay onboarding", false, () -> onboarding(0), 16);
         note(page, "When a move disappears", "Animation, low confidence, a covered board or lost history hides the suggestion. Clear the board and wait. If history is lost, begin a new game; there is no manual position editor.", UiKit.WARNING, 16);
         note(page, "Installation security", "This Preview is not Play-certified. A new signature does not guarantee that Play Protect accepts it. Do not disable Play Protect. Review the source and compare the published APK checksum and certificate fingerprint.", UiKit.WARNING, 16);
         LinearLayout about = card(page, 16);
         add(about, text("Built for local analysis", 23, UiKit.IVORY, UiKit.DISPLAY), 0);
-        add(about, text("Version " + UiState.VERSION + " · ARM64\nAndroid 8 or newer\nStockfish 19 · ONNX Runtime · Fenshot", 14, UiKit.MUTED, UiKit.BODY), 12);
+        add(about, text("Version " + UiState.VERSION + " · ARM64\nAndroid 8 or newer\nStockfish 19 Lite · ONNX Runtime · Fenshot", 14, UiKit.MUTED, UiKit.BODY), 12);
         add(about, text("No Internet permission. No screenshots are saved. Accessibility is optional and never used to recognize pieces. Not affiliated with Chess.com or the Stockfish project.", 14, UiKit.MUTED, UiKit.BODY), 14);
         action(about, "View open-source licenses", false, this::licenses, 16);
         action(about, "Open source repository", false, () -> openSettings(new Intent(Intent.ACTION_VIEW,
                 Uri.parse("https://github.com/Mahirabsar2/stockingfish"))), 10);
+    }
+
+    private void liveAnalysis() {
+        LinearLayout card = card(page, 18);
+        LinearLayout top = UiKit.row(this);
+        top.addView(text("LIVE ANALYSIS", 11, UiKit.SAGE, UiKit.MONO), new LinearLayout.LayoutParams(0, -2, 1));
+        top.addView(UiKit.tag(this, "LOCAL · 19 LITE"));
+        add(card, top, 0);
+        liveMove = text("Waiting for a verified board", 24, UiKit.IVORY, UiKit.DISPLAY);
+        liveMove.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        add(card, liveMove, 17);
+        liveDetails = text("No screen captured. Open a fresh permitted bot/practice board to begin.", 13, UiKit.MUTED, UiKit.BODY);
+        add(card, liveDetails, 8);
+        LinearLayout evaluation = UiKit.row(this);
+        evaluation.setGravity(Gravity.CENTER_VERTICAL);
+        evaluation.addView(text("−", 14, UiKit.MUTED, UiKit.MONO));
+        liveBar = new LiveEvalBar(this);
+        evaluation.addView(liveBar, new LinearLayout.LayoutParams(0, dp(15), 1));
+        evaluation.addView(text("+", 14, UiKit.MUTED, UiKit.MONO));
+        add(card, evaluation, 16);
+        liveScore = text("White perspective · no score yet", 13, UiKit.MUTED, UiKit.MONO);
+        add(card, liveScore, 7);
+        liveCandidates = text("Candidates appear after a legal, confirmed read.", 12, UiKit.MUTED, UiKit.BODY);
+        liveCandidates.setTextIsSelectable(true);
+        add(card, liveCandidates, 11);
+        renderAnalysis();
+    }
+
+    private void renderAnalysis() {
+        if (liveMove == null) return;
+        UciEngine.Result result = OverlayService.publicResult;
+        boolean active = OverlayService.running;
+        if (result == null || result.score == null) {
+            liveMove.setText(active ? "Waiting for a verified board" : "Waiting for a practice board");
+            liveDetails.setText(active ? OverlayService.publicStatus.replace('\n', ' ')
+                    : "No screen captured. Start a fresh, permitted Chess.com bot/practice game.");
+            liveScore.setText("White perspective · no score yet");
+            liveCandidates.setText("No verified candidates. Open Logs for recognition or engine errors.");
+            liveBar.setScore(0, false);
+            return;
+        }
+        liveMove.setText(result.quality.label + "   " + UiState.moveLabel(result.move));
+        liveDetails.setText("Stockfish 19 Lite · depth " + result.depth + " · "
+                + Math.round(OverlayService.publicConfidence * 100) + "% recognition");
+        liveScore.setText("White " + result.score.label + "   ·   "
+                + (result.score.whiteCp > 0 ? "White advantage" : result.score.whiteCp < 0 ? "Black advantage" : "Balanced"));
+        liveBar.setScore(result.score.whiteCp, true);
+        StringBuilder lines = new StringBuilder("MultiPV candidates");
+        for (UciEngine.Info candidate : result.candidates) {
+            if (candidate.rank > 3) continue;
+            lines.append('\n').append(candidate.rank).append(". ").append(candidate.pv)
+                    .append("   ").append(candidate.score.label);
+        }
+        liveCandidates.setText(lines.toString());
+    }
+
+    private void onboarding(int step) {
+        if (isFinishing() || isDestroyed()) return;
+        String message = "1  Use only a bot or practice game where assistance is allowed.\n\n"
+                + "2  Allow display over other apps, then approve Android screen sharing. Captures are never saved or uploaded; bounded move/error logs stay on-device.\n\n"
+                + "3  Start from a fresh standard board. For custom, neon or purple-board pieces, tap Learn a fresh board theme before any move and select which side is at the bottom.\n\n"
+                + "Source squares are outlines; destination squares get the translucent fill. No SF bubble or arrows. Pause and Stop in the capture notification.";
+        new AlertDialog.Builder(this).setTitle("Welcome to Stockingfish")
+                .setMessage(message)
+                .setPositiveButton("Open the guide", (dialog, which) -> {
+                    prefs.edit().putInt("onboarding", 3).apply(); showDestination(3);
+                })
+                .setNegativeButton("I'll set it up", (dialog, which) -> {
+                    prefs.edit().putInt("onboarding", 3).apply(); showDestination(1);
+                })
+                .setNeutralButton("Not now", (dialog, which) -> prefs.edit().putInt("onboarding", 3).apply())
+                .show();
+    }
+
+    private void learnCurrentTheme() {
+        if (OverlayService.running) { startService(new Intent(this, OverlayService.class).setAction(OverlayService.LEARN)); return; }
+        new AlertDialog.Builder(this).setTitle("Learn a fresh piece theme")
+                .setMessage("Keep all 32 pieces on their original starting squares. Never learn after a move. This session-only calibration supports distinctive custom piece art; board textures are handled separately. Choose the side nearest the bottom.")
+                .setPositiveButton("White at bottom", (dialog, which) -> { freshTheme = true; freshWhite = true; start(); })
+                .setNegativeButton("Black at bottom", (dialog, which) -> { freshTheme = true; freshWhite = false; start(); })
+                .setNeutralButton("Cancel", null).show();
+    }
+
+    private void logs() {
+        pageTitle("Every move. Every pause.", "Private on-device diagnostics · last 300 events");
+        LinearLayout card = card(page, 16);
+        LinearLayout filters = UiKit.row(this);
+        for (String filter : new String[]{"ALL", "MOVE", "ERROR", "SCAN", "ANALYSIS"}) {
+            Button chip = UiKit.button(this, filter, filter.equals(logFilter), () -> {
+                logFilter = "".equals(logFilter) && filter.equals("ALL") ? "" : filter.equals("ALL") ? "" : filter;
+                renderLogs();
+            });
+            chip.setTextSize(10); chip.setMinHeight(dp(44));
+            filters.addView(chip, new LinearLayout.LayoutParams(0, dp(48), 1));
+        }
+        add(card, filters, 0);
+        logBody = text("No events yet. Start an approved practice session.", 12, UiKit.MUTED, UiKit.MONO);
+        logBody.setTextIsSelectable(true);
+        logBody.setFocusable(true);
+        logBody.setPadding(dp(12), dp(14), dp(12), dp(14));
+        logBody.setBackground(UiKit.shape(this, UiKit.INK, UiKit.BORDER, 12));
+        add(card, logBody, 12);
+        action(page, "Refresh events", false, this::renderLogs, 12);
+        action(page, "Clear local logs", false, () -> new AlertDialog.Builder(this)
+                .setTitle("Clear local logs?").setMessage("Only event metadata is removed. No captured images are stored.")
+                .setNegativeButton("Keep logs", null).setPositiveButton("Clear", (dialog, which) -> {
+                    SessionLog.clear(); renderLogs();
+                }).show(), 8);
+        note(page, "Local diagnostics only", "Move coordinates and engine scores help explain analysis. Screen images, raw screen text and account data are never logged or uploaded.", UiKit.SAGE, 14);
+    }
+
+    private void renderLogs() {
+        if (logBody == null) return;
+        String value = SessionLog.text(logFilter);
+        logBody.setText(value.isEmpty() ? "No " + (logFilter.isEmpty() ? "events" : logFilter.toLowerCase()) + " yet. Events remain on this device." : value);
+    }
+
+    private static final class LiveEvalBar extends View {
+        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private int cp;
+        private boolean valid;
+        LiveEvalBar(android.content.Context context) { super(context); setContentDescription("Position evaluation bar, White advantage at right"); }
+        void setScore(int value, boolean available) { cp=value;valid=available;invalidate(); }
+        @Override protected void onDraw(android.graphics.Canvas canvas) {
+            float split=getWidth()*(valid?AnalysisStyle.whiteShare(cp):.5f), mid=getHeight()/2f;
+            paint.setStyle(android.graphics.Paint.Style.FILL); paint.setColor(0xff222a2c);
+            canvas.drawRoundRect(new android.graphics.RectF(0,0,getWidth(),getHeight()),getHeight()/2,getHeight()/2,paint);
+            paint.setColor(valid?0xfff4f2e9:0xff65716c);
+            canvas.drawRoundRect(new android.graphics.RectF(0,0,split,getHeight()),getHeight()/2,getHeight()/2,paint);
+            paint.setColor(UiKit.SAGE);canvas.drawCircle(split,mid,getHeight()/2,paint);
+        }
     }
 
     private SeekBar slider(String description, int maximum, int progress) {
@@ -322,6 +467,8 @@ public final class MainActivity extends Activity {
         if (overlayState != null) overlayState.setText(overlay ? "Allowed" : "Not allowed yet");
         if (notificationState != null) notificationState.setText(notificationsAllowed() ? "Allowed" : "Not allowed · optional on Android 13+");
         if (safeguardState != null) safeguardState.setText(ChessBotAccessibilityService.connected ? "Connected · app names only" : "Off · optional");
+        renderAnalysis();
+        renderLogs();
     }
 
     private boolean notificationsAllowed() {
@@ -347,7 +494,9 @@ public final class MainActivity extends Activity {
         if (!prefs.getBoolean("bot_mode", false)) { toast("Enable Practice mode first."); return; }
         if (!Settings.canDrawOverlays(this)) { showDestination(1); toast("Allow display over other apps first."); return; }
         new AlertDialog.Builder(this).setTitle("Share your screen for local analysis?")
-                .setMessage("Android sends screen frames to Stockingfish while capture is active. They remain in memory and are never uploaded or saved. Avoid private material. Only use a fresh bot/practice game where assistance is permitted. Stop anytime in this app, the notification, or Android's screen-share control.")
+                .setMessage("Only use a fresh standard bot/practice game where assistance is allowed. Fresh-theme learning means you confirm that all 32 pieces are on their original squares, before any moves. Keep the full board still after switching to Chess.com.\n\nAndroid sends frames locally; nothing is saved or uploaded. Stop in this app, the notification or Android's screen-share controls.")
+                .setSingleChoiceItems(new String[]{"Learn fresh theme · White at bottom", "Learn fresh theme · Black at bottom", "Automatic model only · no theme learning"}, freshTheme ? (freshWhite ? 0 : 1) : 2,
+                        (dialog, which) -> { freshTheme = which != 2; freshWhite = which != 1; })
                 .setPositiveButton("Continue", (dialog, which) -> {
                     pendingCapture = true;
                     if (Build.VERSION.SDK_INT >= 33 && !notificationsAllowed())
@@ -384,7 +533,8 @@ public final class MainActivity extends Activity {
         }
         try {
             startForegroundService(new Intent(this, OverlayService.class).setAction(OverlayService.BEGIN)
-                    .putExtra("code", result).putExtra("data", data));
+                    .putExtra("code", result).putExtra("data", data)
+                    .putExtra("fresh_theme",freshTheme).putExtra("white_bottom",freshWhite));
             OverlayService.publicStatus = "Starting local scan · open a fresh practice game";
         } catch (Exception e) { OverlayService.publicStatus = "Cannot start capture: " + e.getClass().getSimpleName(); }
         renderStatus();
@@ -402,7 +552,7 @@ public final class MainActivity extends Activity {
         diagnostic.setText(testResult); testAction.setEnabled(false); testAction.setText("Checking engine…");
         selfTestWorker.execute(() -> {
             String result;
-            try (UciEngine engine = new UciEngine(new File(getApplicationInfo().nativeLibraryDir, "libstockfish.so").getAbsolutePath())) {
+            try (UciEngine engine = new UciEngine(new File(getApplicationInfo().nativeLibraryDir, "libstockfish-lite.so").getAbsolutePath())) {
                 testEngine = engine;
                 UciEngine.Result search = engine.analyze(ChessPosition.START_FEN, 6, 600);
                 result = "Engine check passed\n" + engine.identity + " · legal move " + search.move

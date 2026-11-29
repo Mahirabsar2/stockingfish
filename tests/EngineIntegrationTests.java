@@ -6,8 +6,8 @@ public final class EngineIntegrationTests {
         if (args.length != 1) throw new IllegalArgumentException("Expected executable engine path");
         try (UciEngine engine = new UciEngine(args[0])) {
             UciEngine.Result first = engine.analyze(ChessPosition.START_FEN, 6, 600);
-            if (!engine.identity.equals("Stockfish 19") || !UciEngine.validMove(first.move)
-                    || first.score == null) throw new AssertionError("identity/legal move/NNUE search");
+            if (!engine.identity.equals("Stockfish 19 Lite") || !UciEngine.validMove(first.move)
+                    || first.score == null || first.candidates.size() < 2 || first.depth < 1) throw new AssertionError("identity/legal move/NNUE search");
             ChessPosition next = ChessPosition.start();
             for (ChessPosition.Move move : next.legalMoves())
                 if (move.uci().equals(first.move)) { next = next.apply(move); break; }

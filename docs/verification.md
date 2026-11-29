@@ -1,6 +1,22 @@
 # Verification record
 
-## 3.0.0-preview.2
+## 3.0.0-preview.3
+
+- Resumed the uncommitted Preview 3 work after reading the requirements and delivery failures across the five prior Stockingfish chats. Independent delegates again failed with provider HTTP 403; no independent review is claimed.
+- Deterministic JVM suites: 35 core, 29 UI, 31 synthetic theme/grid and 39 analysis/highlight/log assertions. Ten Python source/release contracts. All pass locally.
+- Real native ARM64 Stockfish identifies as Stockfish 19 Lite, loads the embedded hash-verified Lite NNUE, returns legal moves for both sides through a persistent process, accepts 1320 Elo / 100 ms settings and returns to full strength. Four actual native searches pass.
+- Actual classic/blue PNGs through Java geometry/preprocessing and the ONNX model pass exact 64-square placements (minimum confidence 0.922/0.906).
+- Real Neo/Neon artwork, rendered on green/purple palettes in both orientations, passes eight supervised-calibration cases and exact 64-square placements after e2e4/e7e5/g1f3. Minimum confidence 0.827–1.000. This is artwork-composite testing, not screenshots from the user's phone.
+- The real-theme test first failed downloading the display name `neo`; the stored artwork identifier is `ejgfv`. Correcting the test then exposed a genuine geometry defect: the fast path stopped at y=130 instead of y=137. Wider coarse refinement followed by pixel refinement fixes the reproduced boundary error without weakening confidence or occupancy checks. The regression asserts boundary alignment and moved-piece positions.
+- Artwork downloads stay under ignored build/research only; proprietary piece images are not added to the APK or source ZIP. Both real-theme tests run in CI.
+- API 35 compilation, dex generation and stored/aligned resources.arsc passed before final signing. Final signature/ZIP checks and publication are gated by tools and CI, not asserted from these source notes.
+- Source highlight squares are outline-only; destination squares use a matching translucent fill. Palette mapping and orientation/fractional coordinate tests pass. Grades are local heuristics, not Chess.com Game Review.
+- The old SF bubble/panel is removed. A non-touchable highlight/evaluation layer and notification controls replace it. Highlights are briefly cleared for clean capture (80 ms minimum, 500 ms timeout); zero flashing is not claimed. The app cannot exclude its own overlay from whole-screen MediaProjection.
+- Logs persist at most 300 events / 48 KiB of move/error metadata privately on-device. No screen frames, screen text or uploads. Theme templates stay in memory only.
+- Native installation, actual overlay pixel alignment, highlight flicker, TalkBack, large-font behavior and full live Chess.com capture remain unverified because no privileged phone runner is connected. Do not treat fixture success as universal theme support or disable Play Protect.
+
+
+## Historical 3.0.0-preview.2 verification
 
 - JVM suite: 35 core assertions, 29 UI/control assertions, 31 theme/grid assertions. Nine source/release contract tests pass.
 - New calibration tests were first observed failing because `ThemeTemplates` was missing. They pass after implementation. A stronger blue texture fixture then reproduced a learning rejection; estimating texture noise from empty starting squares fixed it.
@@ -30,7 +46,7 @@ Final GitHub Actions result and hashes are recorded in the release. Real install
 
 ## GitHub build and final release checks
 
-The GitHub workflow rebuilds Stockfish from the vendored exact source and NNUE using an Android NDK, runs JVM/source contract tests, compiles the Android app, checks APK/source ZIP contents and uploads an unsigned APK plus source archive. The exact Actions APK is downloaded and signed privately off-runner before publication. See the associated GitHub Actions run and release notes for the actual final run status, certificate fingerprint, final SHA256 values and download checks.
+The GitHub workflow rebuilds Stockfish from the vendored exact source and NNUE using an Android NDK, runs JVM/source and actual-model/artwork tests, compiles the Android app, signs with the existing encrypted repository secrets, checks APK/source ZIP contents and uploads two separate artifacts: signed APK only and source ZIP only. See the associated GitHub Actions run and release notes for the actual final run status, certificate fingerprint, final SHA256 values and download checks.
 
 The source ZIP is created from the committed Git tree and includes SOURCE_REVISION.txt. Tests reject APKs, keys, native binaries, bytecode, runtime files and dependency caches in that archive. The complete app, resources, model, engine source/NNUE and vendored Fenshot sources remain included.
 

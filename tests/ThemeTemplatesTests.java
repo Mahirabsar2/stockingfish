@@ -49,7 +49,31 @@ public final class ThemeTemplatesTests {
         throw new AssertionError("Illegal fixture move " + uci);
     }
 
+    private static int[] readPixels(String path, int[] dimensions) throws Exception {
+        try (DataInputStream in = new DataInputStream(new BufferedInputStream(new FileInputStream(path)))) {
+            dimensions[0]=in.readInt();dimensions[1]=in.readInt();
+            int[] pixels=new int[dimensions[0]*dimensions[1]];
+            for(int i=0;i<pixels.length;i++)pixels[i]=in.readInt();return pixels;
+        }
+    }
+
     public static void main(String[] args) throws Exception {
+        if(args.length==3){
+            int[] dimensions=new int[2];int[] first=readPixels(args[0],dimensions);
+            int width=dimensions[0],height=dimensions[1];boolean white=Boolean.parseBoolean(args[2]);
+            BoardGeometry.Box found=BoardGeometry.find(first,width,height,null).get(0);
+            if (found.x != 0 || Math.abs(found.y - 137) > 1 || Math.abs(found.size - 512) > 1)
+                throw new AssertionError("Real artwork grid must align with square boundaries: " + found.key()
+                        + "; expected 0,137,512, score " + BoardGeometry.score(first,width,height,0,137,512));
+            ThemeTemplates learned=ThemeTemplates.learn(first,width,height,found,white);
+            int[] moved=readPixels(args[1],dimensions);
+            ThemeTemplates.Read read=learned.classify(moved,width,height,found);
+            char[] expected=move(move(move(ChessPosition.start(),"e2e4"),"e7e5"),"g1f3").board();
+            if(!white){char[] copy=expected.clone();for(int i=0;i<64;i++)expected[i]=copy[63-i];}
+            if(read==null||!Arrays.equals(read.board,expected))throw new AssertionError("Real artwork moved board mismatch; box "+found.key()+"; read "+(read==null?"abstained":GameTracker.toPlacement(read.board)));
+            System.out.println("PASS real artwork, geometry "+found.key()+", 64 exact squares after three plies, minimum "+read.minimum);
+            return;
+        }
         BoardGeometry.Box box = new BoardGeometry.Box(0, 0, SIZE, 1);
         for (boolean neon : new boolean[]{false, true}) for (boolean whiteBottom : new boolean[]{true, false}) {
             char[] start = ChessPosition.start().board();
