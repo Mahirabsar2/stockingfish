@@ -12,7 +12,7 @@ public final class ChessBotAccessibilityService extends AccessibilityService {
         if(e==null||e.getEventType()!=AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED||e.getPackageName()==null)return;
         String pkg=e.getPackageName().toString();if(pkg.equals(getPackageName()))return;
         // Notification shade and Android permission dialogs are not game boards. Pause; never inspect their contents.
-        boolean chess=pkg.equals("com.chess")||pkg.equals("com.chess.android");
+        boolean chess=UiState.targetMatches(pkg,false);
         if(chess==chessForeground)return;chessForeground=chess;
         if(OverlayService.running)startService(new Intent(this,OverlayService.class).setAction(OverlayService.TARGET).putExtra("active",chess));
     }

@@ -43,6 +43,7 @@ public final class MainActivity extends Activity {
     private ScrollView scroll;
     private TextView sessionTitle, sessionDetail, overlayState, notificationState, safeguardState;
     private TextView depthValue, timeValue, diagnostic;
+    private ControlPanel engineControls;
     private Switch practice;
     private Button sessionAction, testAction;
     private volatile UciEngine testEngine;
@@ -102,6 +103,7 @@ public final class MainActivity extends Activity {
 
     private void showDestination(int index) {
         destination = index;
+        if (engineControls != null) { engineControls.destroy(); engineControls = null; }
         sessionTitle = sessionDetail = overlayState = notificationState = safeguardState = null;
         practice = null; sessionAction = null; depthValue = timeValue = diagnostic = null; testAction = null;
         page = UiKit.column(this);
@@ -116,6 +118,7 @@ public final class MainActivity extends Activity {
         else guide();
         renderNavigation();
         renderStatus();
+        if (prefs.getInt("reduce_motion", 0) == 0) { page.setAlpha(0f); page.setTranslationY(dp(10)); page.animate().alpha(1f).translationY(0f).setDuration(200).start(); }
     }
 
     private void header() {
@@ -219,36 +222,11 @@ public final class MainActivity extends Activity {
     }
 
     private void engine() {
-        pageTitle("Think deeper.\nStay in control.", "Stockfish 19 · offline, with bounded resources.");
-        LinearLayout limits = card(page, 22);
-        add(limits, text("Search limits", 18, UiKit.IVORY, UiKit.MEDIUM), 0);
-        add(limits, text("The first reached limit ends a search. These are maximums, not a strength rating.", 14, UiKit.MUTED, UiKit.BODY), 8);
-        depthValue = text("", 20, UiKit.SAGE, UiKit.MONO); add(limits, depthValue, 24);
-        SeekBar depth = slider("Maximum search depth", 16, UiState.depth(prefs.getInt("engine_depth", 12)) - 4);
-        add(limits, depth, 8);
-        depth.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar bar, int value, boolean user) {
-                prefs.edit().putInt("engine_depth", value + 4).apply(); updateEngineLabels();
-            }
-            @Override public void onStartTrackingTouch(SeekBar bar) { }
-            @Override public void onStopTrackingTouch(SeekBar bar) { }
-        });
-        add(limits, text("Depth 4–20", 12, UiKit.MUTED, UiKit.BODY), 0);
-        timeValue = text("", 20, UiKit.SAGE, UiKit.MONO); add(limits, timeValue, 24);
-        SeekBar time = slider("Maximum thinking time", 19,
-                (UiState.thinkMillis(prefs.getInt("engine_time_ms", 900)) - 150) / 150);
-        add(limits, time, 8);
-        time.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar bar, int value, boolean user) {
-                prefs.edit().putInt("engine_time_ms", (value + 1) * 150).apply(); updateEngineLabels();
-            }
-            @Override public void onStartTrackingTouch(SeekBar bar) { }
-            @Override public void onStopTrackingTouch(SeekBar bar) { }
-        });
-        add(limits, text("150–3000 ms per position", 12, UiKit.MUTED, UiKit.BODY), 0);
-        add(limits, UiKit.divider(this), 22);
-        add(limits, text("1 engine thread  ·  16 MiB hash\n2 inference threads  ·  about 1 scan/second", 13, UiKit.MUTED, UiKit.BODY), 16);
-        updateEngineLabels();
+        pageTitle("Set your tempo.\nChoose your strength.", "Stockfish 19 · offline · full strength by default.");
+        engineControls = new ControlPanel(this, prefs);
+        LinearLayout.LayoutParams controlsLayout = new LinearLayout.LayoutParams(-1, dp(1240));
+        controlsLayout.topMargin = dp(12);
+        page.addView(engineControls, controlsLayout);
         note(page, "Read the score correctly", "Evaluation is always from White's perspective. A positive score favors White. A mate score is not a centipawn score. No score appears before a verified result.", UiKit.SAGE, 16);
         LinearLayout check = card(page, 16);
         add(check, text("Engine health check", 20, UiKit.IVORY, UiKit.DISPLAY), 0);
@@ -271,6 +249,7 @@ public final class MainActivity extends Activity {
         LinearLayout overlay = card(page, 16);
         add(overlay, text("A panel that stays out of your way", 23, UiKit.IVORY, UiKit.DISPLAY), 0);
         add(overlay, text("Drag the small SF chip; tap to expand. Drag the panel title to move it. Minimize folds it back. Opacity cycles its background. Drag the lower-right resize handle. Keep the panel off the board.", 14, UiKit.MUTED, UiKit.BODY), 12);
+        note(page, "Classic and neon piece themes", "If the grid is found but pieces remain uncertain, open a fresh untouched standard game. Expand the floating panel, tap Learn theme and confirm White or Black at the bottom. The app learns that piece artwork in memory for this screen-share session. Keep the full board uncovered; relearn after a theme change. Never confirm a position after moves have been played.", UiKit.SAGE, 16);
         note(page, "When a move disappears", "Animation, low confidence, a covered board or lost history hides the suggestion. Clear the board and wait. If history is lost, begin a new game; there is no manual position editor.", UiKit.WARNING, 16);
         note(page, "Installation security", "This Preview is not Play-certified. A new signature does not guarantee that Play Protect accepts it. Do not disable Play Protect. Review the source and compare the published APK checksum and certificate fingerprint.", UiKit.WARNING, 16);
         LinearLayout about = card(page, 16);
@@ -466,6 +445,7 @@ public final class MainActivity extends Activity {
     @Override protected void onResume() { super.onResume(); main.removeCallbacks(refresh); main.post(refresh); }
     @Override protected void onPause() { main.removeCallbacks(refresh); super.onPause(); }
     @Override protected void onDestroy() {
+        if (engineControls != null) { engineControls.destroy(); engineControls = null; }
         main.removeCallbacksAndMessages(null);
         UciEngine engine = testEngine; if (engine != null) engine.cancel();
         selfTestWorker.shutdownNow(); super.onDestroy();

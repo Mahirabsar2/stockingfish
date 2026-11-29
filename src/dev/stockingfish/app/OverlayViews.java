@@ -61,6 +61,7 @@ final class AnalysisPanel extends LinearLayout {
     interface Host {
         void toggle();
         void opacity();
+        void learnTheme();
         void invalidate();
         void layout(AnalysisPanel view, MotionEvent event);
     }
@@ -152,6 +153,9 @@ final class AnalysisPanel extends LinearLayout {
         });
         tools.addView(resize, new LayoutParams(dp(48), dp(48)));
         expandedContent.addView(tools);
+        Button learn = UiKit.button(context, "Learn theme", false, () -> { if (host != null) host.learnTheme(); });
+        learn.setContentDescription("Learn piece theme from an untouched standard starting board");
+        expandedContent.addView(learn, new LayoutParams(-1, dp(48)));
         expandedContent.setVisibility(GONE);
         addView(expandedContent, new LayoutParams(-1, -1));
     }

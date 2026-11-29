@@ -13,7 +13,7 @@ class SourceContract(unittest.TestCase):
     def test_version_and_privacy(self):
         manifest = ET.parse(ROOT / 'AndroidManifest.xml').getroot()
         self.assertEqual(manifest.attrib['package'], 'dev.stockingfish.rebuild')
-        self.assertEqual(manifest.attrib[A + 'versionName'], '3.0.0-preview.1')
+        self.assertEqual(manifest.attrib[A + 'versionName'], '3.0.0-preview.2')
         self.assertGreaterEqual(int(manifest.attrib[A + 'versionCode']), 30001)
         permissions = {p.attrib[A + 'name'] for p in manifest.findall('uses-permission')}
         self.assertNotIn('android.permission.INTERNET', permissions)
@@ -47,8 +47,34 @@ class SourceContract(unittest.TestCase):
         self.assertIn('secrets.STOCKINGFISH_KEY_ALIAS', workflow)
         self.assertIn('APKSIGNER=$(find', workflow)
         self.assertIn('APKSIGNER" sign', workflow)
-        self.assertIn('path: build/stockingfish-3.0.0-preview.1-arm64.apk', workflow)
-        self.assertNotIn('path: build/stockingfish-3.0.0-preview.1-arm64-unsigned.apk', workflow)
+        self.assertIn('path: build/stockingfish-3.0.0-preview.2-arm64.apk', workflow)
+        self.assertNotIn('path: build/stockingfish-3.0.0-preview.2-arm64-unsigned.apk', workflow)
+
+    def test_persistent_overlay_and_offline_controls(self):
+        service = (ROOT / 'src/dev/stockingfish/app/OverlayService.java').read_text()
+        self.assertNotIn('panel.setVisibility(View.INVISIBLE)', service)
+        self.assertNotIn('panel.setVisibility(View.GONE)', service)
+        self.assertIn('prefs.getInt("engine_elo",0)', service)
+        bridge = (ROOT / 'src/dev/stockingfish/app/ControlPanel.java').read_text()
+        self.assertIn('setBlockNetworkLoads(true)', bridge)
+        self.assertIn('setAllowFileAccess(false)', bridge)
+        html = (ROOT / 'assets/ui/engine.html').read_text()
+        self.assertIn('prefers-reduced-motion', html)
+        self.assertIn('100,250,500,750,1000,1500,2000,3000,4000,5000', html)
+        self.assertIn('EngineControls.set', html)
+
+    def test_explicit_session_calibration_and_occlusion(self):
+        service = (ROOT / 'src/dev/stockingfish/app/OverlayService.java').read_text()
+        recognizer = (ROOT / 'src/dev/stockingfish/app/BoardRecognizer.java').read_text()
+        overlay = (ROOT / 'src/dev/stockingfish/app/OverlayViews.java').read_text()
+        self.assertIn('Learn theme', overlay)
+        self.assertIn('untouched standard starting position', service)
+        self.assertIn('beginLearning(whiteBottom)', service)
+        self.assertIn('panelBounds', service)
+        self.assertIn('RectF.intersects', recognizer)
+        self.assertIn('ThemeTemplates.learn', recognizer)
+        self.assertIn('lastGeometry', recognizer)
+        self.assertNotIn('FileOutputStream', (ROOT / 'src/dev/stockingfish/app/ThemeTemplates.java').read_text())
 
     def test_full_engine_source(self):
         base = ROOT / 'vendor/stockfish/stockfish'

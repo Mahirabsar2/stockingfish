@@ -29,14 +29,18 @@ final class UciEngine implements AutoCloseable {
         send("setoption name Threads value 1\nsetoption name Hash value 16\nsetoption name MultiPV value 1\nsetoption name UCI_Chess960 value false\nisready");
         until("readyok",deadline(10000));
     }
-    synchronized Result analyze(String fen,int depth,int millis) throws Exception {
+    synchronized Result analyze(String fen,int depth,int millis) throws Exception { return analyze(fen,depth,millis,0); }
+    synchronized Result analyze(String fen,int depth,int millis,int elo) throws Exception {
         ChessPosition pos=ChessPosition.fromFen(fen);
         try {
             start();cancelled=false;
             // Drain the previous search before issuing a new position.
+            int strength=UiState.elo(elo);
+            send("setoption name Skill Level value 20\nsetoption name UCI_LimitStrength value "+(strength>0));
+            if(strength>0)send("setoption name UCI_Elo value "+strength);
             send("isready");until("readyok",deadline(3000));
-            send("position fen "+fen+"\ngo depth "+Math.max(4,Math.min(20,depth))+" movetime "+Math.max(150,Math.min(5000,millis)));
-            Score score=null;long end=deadline(Math.max(150,millis)+4000);
+            send("position fen "+fen+"\ngo depth "+Math.max(4,Math.min(20,depth))+" movetime "+UiState.thinkMillis(millis));
+            Score score=null;long end=deadline(UiState.thinkMillis(millis)+4000);
             for(;;){String line=read(end);if(line.contains("CRITICAL ERROR")||line.contains("ERROR: NNUE"))throw new IOException(line);
                 Score s=parseScore(line,pos.whiteToMove);if(s!=null)score=s;
                 if(line.startsWith("bestmove ")){if(cancelled)throw new CancellationException("Position changed");String[] tok=line.split("\\s+");String move=tok.length>1?tok[1]:"";

@@ -1,0 +1,101 @@
+package dev.stockingfish.app;
+
+import java.io.*;
+import java.util.Arrays;
+
+/** Synthetic regression fixtures prove contracts, not compatibility with unseen piece artwork. */
+public final class ThemeTemplatesTests {
+    private static int count;
+    private static void check(boolean value, String message) {
+        count++;
+        if (!value) throw new AssertionError(message);
+    }
+    private static final int SIZE = 256;
+
+    static int[] board(char[] pieces, boolean whiteBottom, boolean neon, int jitter) {
+        int[] image = new int[SIZE * SIZE];
+        for (int row = 0; row < 8; row++) for (int col = 0; col < 8; col++) {
+            int square = whiteBottom ? (7 - row) * 8 + col : row * 8 + 7 - col;
+            char piece = pieces[square];
+            int background = ((row + col) & 1) == 0
+                    ? (neon ? 0xfffaeee4 : 0xffeeeed2) : (neon ? 0xff4c89a4 : 0xff769656);
+            for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++) {
+                int color = background;
+                if (neon && ((x + y * 2) % 17) < 3 && ((row + col) & 1) != 0)
+                    color = 0xff619fb9;
+                if (piece != '.') {
+                    int type = "PNBRQK".indexOf(Character.toUpperCase(piece));
+                    int dx = x - 16 - jitter, dy = y - 17;
+                    boolean base = Math.abs(dx) <= 9 && dy >= 7 && dy <= 10;
+                    boolean stem = Math.abs(dx) <= 3 + type && dy >= -6 && dy <= 7;
+                    boolean crown = dy >= -11 && dy <= -7
+                            && (Math.abs(dx) <= 2 || Math.abs(dx - (type + 3)) <= 1);
+                    if (base || stem || crown) {
+                        boolean white = Character.isUpperCase(piece);
+                        color = white ? (neon ? 0xffffb4d5 : 0xfffafaf5)
+                                : (neon ? 0xff463276 : 0xff444641);
+                        if ((dy == 10 || Math.abs(dx) == 3 + type) && !base)
+                            color = white ? 0xff3b3b47 : 0xff191b29;
+                    }
+                }
+                image[(row * 32 + y) * SIZE + col * 32 + x] = color;
+            }
+        }
+        return image;
+    }
+
+    private static ChessPosition move(ChessPosition p, String uci) {
+        for (ChessPosition.Move m : p.legalMoves()) if (m.uci().equals(uci)) return p.apply(m);
+        throw new AssertionError("Illegal fixture move " + uci);
+    }
+
+    public static void main(String[] args) throws Exception {
+        BoardGeometry.Box box = new BoardGeometry.Box(0, 0, SIZE, 1);
+        for (boolean neon : new boolean[]{false, true}) for (boolean whiteBottom : new boolean[]{true, false}) {
+            char[] start = ChessPosition.start().board();
+            int[] first = board(start, whiteBottom, neon, 0);
+            ThemeTemplates templates = ThemeTemplates.learn(first, SIZE, SIZE, box, whiteBottom);
+            ThemeTemplates.Read read = templates.classify(first, SIZE, SIZE, box);
+            char[] expected = start.clone();
+            if (!whiteBottom) for (int i = 0; i < 64; i++) expected[i] = start[63 - i];
+            check(read != null && Arrays.equals(read.board, expected), "confirmed starting layout " + neon + "/" + whiteBottom);
+            check(read.minimum >= .7f, "confident samples");
+            ChessPosition p = move(move(move(ChessPosition.start(), "e2e4"), "e7e5"), "g1f3");
+            int[] moved = board(p.board(), whiteBottom, neon, 0);
+            read = templates.classify(moved, SIZE, SIZE, box);
+            expected = p.board();
+            if (!whiteBottom) {
+                char[] flipped = expected.clone();
+                for (int i = 0; i < 64; i++) expected[i] = flipped[63 - i];
+            }
+            check(read != null && Arrays.equals(read.board, expected), "moves across square colors " + neon + "/" + whiteBottom);
+            int[] occluded = moved.clone();
+            for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++)
+                occluded[y * SIZE + x] = ((x + y) & 1) == 0 ? 0xff00ff00 : 0xffff00ff;
+            check(templates.classify(occluded, SIZE, SIZE, box) == null, "unknown occlusion abstains");
+            boolean rejected = false;
+            try {
+                ThemeTemplates.learn(board(p.board(), whiteBottom, neon, 0), SIZE, SIZE, box, whiteBottom);
+            } catch (IllegalArgumentException expectedError) { rejected = true; }
+            check(rejected, "learning a moved board is rejected");
+            check(templates.difference(first, first, SIZE, SIZE, box) == 0, "identical calibration frames stable");
+            check(templates.difference(first, moved, SIZE, SIZE, box) > .002f, "moving calibration frames not stable");
+        }
+        for (boolean neon : new boolean[]{false, true}) {
+            int[] screen = new int[SIZE * 520];
+            Arrays.fill(screen, 0xff171d27);
+            int[] image = board(ChessPosition.start().board(), true, neon, 0);
+            for (int y = 0; y < SIZE; y++) System.arraycopy(image, y * SIZE, screen, (y + 121) * SIZE, SIZE);
+            BoardGeometry.Box found = BoardGeometry.find(screen, SIZE, 520, null).get(0);
+            check(found.x == 0 && Math.abs(found.y - 121) <= 1 && Math.abs(found.size - SIZE) <= 1,
+                    "grid boundaries align, not just flat square interiors: " + found.key());
+        }
+        int[] empty = new int[SIZE * SIZE];
+        Arrays.fill(empty, 0xff777777);
+        boolean rejected = false;
+        try { ThemeTemplates.learn(empty, SIZE, SIZE, box, true); }
+        catch (IllegalArgumentException expected) { rejected = true; }
+        check(rejected, "blank board cannot become a learned start");
+        System.out.println("PASS " + count + " theme calibration assertions");
+    }
+}

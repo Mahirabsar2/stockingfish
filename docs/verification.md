@@ -1,4 +1,20 @@
-# Verification record: 3.0.0-preview.1
+# Verification record
+
+## 3.0.0-preview.2
+
+- JVM suite: 35 core assertions, 29 UI/control assertions, 31 theme/grid assertions. Nine source/release contract tests pass.
+- New calibration tests were first observed failing because `ThemeTemplates` was missing. They pass after implementation. A stronger blue texture fixture then reproduced a learning rejection; estimating texture noise from empty starting squares fixed it.
+- A grid-alignment regression first failed with a 3 px displaced crop. Boundary scoring now returns the actual square boundaries. Real PNG/model tests exposed one-cell-shifted candidates; candidate correction and geometry filtering removed the contested false reads.
+- Actual `chesscom-italian-white.png` and `pale-blue-tds-board.png` vendored PNGs pass exact 64-square expected placement using Java geometry/FrameTiles and the real ONNX model through its WASM backend at the app's 1000 px processing limit. Minimum per-square confidences were 0.922 and 0.906 on this run. This is not an Android JNI or live projection test.
+- The native Android APK compiles, resources are stored/aligned, and APK Signature Scheme v2/v3 verify using the existing release certificate. See release assets/checksums for the final build.
+- Browser DOM interactions verified Elo presets, 0.1 s/5 s quick selections, palette and reduced-motion controls. `browser_eval` was correctly blocked by the page's restrictive CSP. A visual screenshot was unavailable because Harness was not in the foreground; no visual or installed-WebView acceptance claim is made.
+- Capture no longer hides the panel to sample frames. Geometry remains available when piece classification abstains, so a covering panel can move clear before the next read. The reader can acquire queued buffers on a timer and reuse a static image for temporal stability instead of requiring changes in a static projection. These lifecycle paths are compiled and structurally checked, not exercised on an installed app.
+- Explicit calibration confirmation labels an untouched starting board and orientation. Samples stay in memory for the capture session. Unknown art/occlusion and legal-history ambiguity abstain. Synthetic tests are not proof that the exact neon artwork shown in chat works.
+- Independent review was attempted twice; both delegated requests were rejected with HTTP 403. Direct review and tests were used instead. No independent review approval is claimed.
+
+Final GitHub Actions result and hashes are recorded in the release. Real installation, full screen-share workflow, accessibility interaction, live rotation/cancellation, TalkBack/font-scale behavior, exact user-supplied neon artwork and Play Protect acceptance remain unverified. No Rust rewrite or universal detector compatibility is claimed.
+
+## Historical record: 3.0.0-preview.1
 
 ## Executed on the Android build host
 

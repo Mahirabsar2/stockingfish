@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'">
+<title>Stockingfish engine controls</title>
+<style>
+:root{color-scheme:dark;--bg:#101612;--card:#19211b;--line:#354338;--ink:#f3f0e7;--muted:#adb9aa;--accent:#b9d59b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif;padding:4px 0 14px}
+section{padding:20px;border:1px solid var(--line);border-radius:22px;background:var(--card);margin:12px 0;animation:enter .35s ease both}
+h2{font-size:22px;letter-spacing:-.6px;margin:0 0 4px}p{color:var(--muted);font-size:13px;line-height:1.5;margin:8px 0}
+label{display:flex;justify-content:space-between;align-items:center;font-weight:650;gap:8px;margin:18px 0 4px}
+output{font-variant-numeric:tabular-nums;color:var(--accent);font-size:16px}input[type=range]{width:100%;height:48px;accent-color:var(--accent);cursor:pointer}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}.chips{display:flex;gap:8px;overflow:auto;padding:6px 0 10px;scrollbar-width:thin}
+button{flex-shrink:0;min-height:44px;padding:10px 14px;border-radius:30px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;transition:background .2s,transform .16s}
+button:active{transform:scale(.96)}button[aria-pressed=true]{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.board{display:grid;grid-template-columns:repeat(8,1fr);width:82px;height:82px;border-radius:9px;overflow:hidden;flex-shrink:0}
+.board i{background:#eeeed2}.board i.dark{background:#769656}body.blue .board i{background:#faf0e6}body.blue .board i.dark{background:#4e8ca5}
+.hero{display:flex;align-items:center;gap:15px}.tag{font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:var(--accent)}
+body.blue{--accent:#e3b4f3;--bg:#111827;--card:#1d2638;--line:#3d4965;--muted:#b6bfd6}
+small{display:block;color:var(--muted);font-size:12px;line-height:1.5}.status{min-height:20px;color:var(--accent);font-size:12px}
+@keyframes enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+body.still *,body.still{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<section class="hero"><div class="board" aria-hidden="true" id="board"></div><div><div class="tag">Stockfish 19 · offline</div><h2>Your pace.<br>Your strength.</h2><p>One persistent native engine.</p></div></section>
+<section><h2>Playing strength</h2><label for="elo">Elo target <output id="eloOut">Full strength</output></label>
+<input id="elo" type="range" min="1320" max="3190" step="10" value="2400">
+<div class="chips" id="strengths" aria-label="Elo presets"></div>
+<small>1320–3190 is Stockfish's approximate strength limit, not a Chess.com rating. Full strength disables the limit.</small>
+<label for="time">Think time <output id="timeOut">0.9 s</output></label>
+<input id="time" type="range" min="100" max="5000" step="50" value="900">
+<div class="chips" id="times" aria-label="Quick thinking times"></div>
+<label for="depth">Depth cap <output id="depthOut">12</output></label>
+<input id="depth" type="range" min="4" max="20" step="1" value="12">
+<small>The first reached depth or time cap ends the search. Short times may not reach the selected strength.</small></section>
+<section><h2>Board & motion</h2><div class="chips" id="themes" aria-label="Control panel palette"></div>
+<p>Classic green and textured blue grid search. Choosing a palette changes these controls, not the chess app.</p><p>For unfamiliar neon pieces, open an untouched starting game. Expand the floating panel, tap <strong>Learn theme</strong>, and confirm which side is at the bottom. Samples stay in memory for this screen-share session. Learn again after changing piece artwork.</p><small>Keep the whole board still and the panel outside the pieces. Uncertain squares pause analysis; calibration never repairs a moved position.</small>
+<label for="motion">Reduce motion <input id="motion" type="checkbox"></label>
+<p class="status" id="saved" role="status" aria-live="polite"></p>
+<small>Floating panel stays visible until Stop or Android ends screen sharing. Move text replaces drawn arrows to avoid masking captured pieces.</small></section>
+<script>
+const $=id=>document.getElementById(id);let state={engine_elo:0,engine_time_ms:900,engine_depth:12,board_theme:0,reduce_motion:0};
+try{if(window.EngineControls)Object.assign(state,JSON.parse(EngineControls.state()))}catch(e){}
+let timer;function save(k,v){state[k]=v;if(window.EngineControls)EngineControls.set(k,v);$('saved').textContent=window.EngineControls?'Saved on this phone':'Offline preview · settings not applied to app';clearTimeout(timer);timer=setTimeout(()=>$('saved').textContent='',2200);render()}
+function chips(id,values,current,format,action){const host=$(id);host.replaceChildren();values.forEach(v=>{const b=document.createElement('button');b.type='button';b.textContent=format(v);b.setAttribute('aria-pressed',String(v===current));b.onclick=()=>action(v);host.append(b)})}
+function seconds(v){return (v/1000).toLocaleString(undefined,{maximumFractionDigits:2})+' s'}
+function render(){
+$('elo').value=state.engine_elo||2400;$('eloOut').textContent=state.engine_elo?state.engine_elo+' Elo':'Full strength';
+$('time').value=state.engine_time_ms;$('timeOut').textContent=seconds(state.engine_time_ms);
+$('depth').value=state.engine_depth;$('depthOut').textContent=state.engine_depth;
+$('motion').checked=!!state.reduce_motion;document.body.classList.toggle('still',!!state.reduce_motion);document.body.classList.toggle('blue',state.board_theme===1);
+chips('strengths',[0,1320,1600,2000,2400,2800,3190],state.engine_elo,v=>v||'Full',v=>save('engine_elo',v));
+chips('times',[100,250,500,750,1000,1500,2000,3000,4000,5000],state.engine_time_ms,seconds,v=>save('engine_time_ms',v));
+chips('themes',[0,1],state.board_theme,v=>v?'Blue / pink-purple':'Green / classic',v=>save('board_theme',v))}
+for(let i=0;i<64;i++){const c=document.createElement('i');if((Math.floor(i/8)+i%8)%2)c.className='dark';$('board').append(c)}
+$('elo').oninput=e=>{$('eloOut').textContent=e.target.value+' Elo'};$('elo').onchange=e=>save('engine_elo',+e.target.value);
+$('time').oninput=e=>{$('timeOut').textContent=seconds(+e.target.value)};$('time').onchange=e=>save('engine_time_ms',+e.target.value);
+$('depth').oninput=e=>{$('depthOut').textContent=e.target.value};$('depth').onchange=e=>save('engine_depth',+e.target.value);
+$('motion').onchange=e=>save('reduce_motion',e.target.checked?1:0);render();
+</script></body></html>

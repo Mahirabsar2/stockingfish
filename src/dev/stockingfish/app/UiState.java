@@ -2,11 +2,20 @@ package dev.stockingfish.app;
 
 /** Pure presentation rules shared by the activity, overlay and JVM tests. */
 final class UiState {
-    static final String VERSION = "3.0.0-preview.1";
+    static final String VERSION = "3.0.0-preview.2";
     private UiState() { }
 
     static int depth(int value) { return Math.max(4, Math.min(20, value)); }
-    static int thinkMillis(int value) { return Math.max(150, Math.min(3000, value)); }
+    static int thinkMillis(int value) { return Math.max(100, Math.min(5000, value)); }
+    static int elo(int value) { return value <= 0 ? 0 : Math.max(1320, Math.min(3190, value)); }
+    static String eloLabel(int value) { return elo(value) == 0 ? "Full strength" : elo(value) + " Elo (approx.)"; }
+    static int scanOverlayVisibility(boolean stopped) { return stopped ? 8 : 0; }
+    static boolean targetMatches(String pkg, boolean appOnly) {
+        if ("com.chess".equals(pkg) || "com.chess.android".equals(pkg)) return true;
+        return !appOnly && ("com.android.chrome".equals(pkg) || "org.mozilla.firefox".equals(pkg)
+                || "com.sec.android.app.sbrowser".equals(pkg) || "com.microsoft.emmx".equals(pkg)
+                || "com.brave.browser".equals(pkg));
+    }
 
     static String sessionTitle(boolean running, boolean practice, boolean overlay) {
         if (running) return practice ? "Screen scan is active" : "Recommendations paused";
