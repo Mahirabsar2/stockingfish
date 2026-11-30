@@ -1,53 +1,35 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'">
-<title>Stockingfish engine controls</title>
+<title>Stockingfish · Engine room</title>
 <style>
-:root{color-scheme:dark;--bg:#101612;--card:#19211b;--line:#354338;--ink:#f3f0e7;--muted:#adb9aa;--accent:#b9d59b}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif;padding:4px 0 14px}
-section{padding:20px;border:1px solid var(--line);border-radius:22px;background:var(--card);margin:12px 0;animation:enter .35s ease both}
-h2{font-size:22px;letter-spacing:-.6px;margin:0 0 4px}p{color:var(--muted);font-size:13px;line-height:1.5;margin:8px 0}
-label{display:flex;justify-content:space-between;align-items:center;font-weight:650;gap:8px;margin:18px 0 4px}
-output{font-variant-numeric:tabular-nums;color:var(--accent);font-size:16px}input[type=range]{width:100%;height:48px;accent-color:var(--accent);cursor:pointer}
-input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}.chips{display:flex;gap:8px;overflow:auto;padding:6px 0 10px;scrollbar-width:thin}
-button{flex-shrink:0;min-height:44px;padding:10px 14px;border-radius:30px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;transition:background .2s,transform .16s}
-button:active{transform:scale(.96)}button[aria-pressed=true]{background:var(--accent);color:var(--bg);border-color:var(--accent)}
-.board{display:grid;grid-template-columns:repeat(8,1fr);width:82px;height:82px;border-radius:9px;overflow:hidden;flex-shrink:0}
-.board i{background:#eeeed2}.board i.dark{background:#769656}body.blue .board i{background:#faf0e6}body.blue .board i.dark{background:#4e8ca5}
-.hero{display:flex;align-items:center;gap:15px}.tag{font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:var(--accent)}
-body.blue{--accent:#e3b4f3;--bg:#111827;--card:#1d2638;--line:#3d4965;--muted:#b6bfd6}
-small{display:block;color:var(--muted);font-size:12px;line-height:1.5}.status{min-height:20px;color:var(--accent);font-size:12px}
-@keyframes enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
-body.still *,body.still{animation:none!important;transition:none!important}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style></head><body>
-<section class="hero"><div class="board" aria-hidden="true" id="board"></div><div><div class="tag">Full + Lite · offline</div><h2>Maximum strength.<br>Your pace.</h2><p>Two independent native engines.</p></div></section>
-<section><h2>Maximum strength</h2><p><strong>Full Stockfish 19</strong> chooses the move. <strong>Stockfish 19 Lite</strong> independently verifies that exact move, evaluation and local quality grade before it appears. Both use Skill Level 20 with no Elo limit.</p>
-<label for="time">Think time <output id="timeOut">0.9 s</output></label>
-<input id="time" type="range" min="100" max="5000" step="50" value="900">
-<div class="chips" id="times" aria-label="Quick thinking times"></div>
-<label for="depth">Depth cap <output id="depthOut">12</output></label>
-<input id="depth" type="range" min="4" max="20" step="1" value="12">
-<small>Each search stops at the first depth or time cap. A result needs two searches, sometimes three when Lite must search the exact candidate separately. Short times mean shallower analysis, not an Elo limit. Verification failure hides the recommendation.</small></section>
-<section><h2>Board & motion</h2><div class="chips" id="themes" aria-label="Control panel palette"></div>
-<p>Classic green and textured blue grid search. Choosing a palette changes these controls, not the chess app.</p><p>For unfamiliar neon pieces, open an untouched starting game. Open the Stockingfish notification, tap <strong>Learn theme</strong>, and confirm which side is at the bottom. Samples stay in memory for this screen-share session. Learn again after changing piece artwork.</p><small>Keep the whole board still and unobstructed. Uncertain squares pause analysis; calibration never repairs a moved position.</small>
-<label for="motion">Reduce motion <input id="motion" type="checkbox"></label>
-<p class="status" id="saved" role="status" aria-live="polite"></p>
-<small>No SF bubble or arrows. Board-aligned source outlines and translucent destination highlights use Lite's local grade; the bar uses Lite's verified score. Pause, Learn theme and Stop are in the notification.</small></section>
+:root{color-scheme:dark;--bg:#0b1119;--card:#121d29;--line:#2b4052;--ink:#edf5f6;--muted:#a6bacb;--accent:#74e1c0;--soft:#19382f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif}#content{padding:0 0 8px;display:flow-root}
+section{margin:12px 0 0;padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--card);animation:arrive .25s ease both}
+.kicker{font:11px ui-monospace,monospace;letter-spacing:1.2px;color:var(--accent);text-transform:uppercase}
+h2{font-size:23px;line-height:1.2;letter-spacing:-.5px;margin:8px 0 10px}h3{font-size:16px;margin:0}p,small{color:var(--muted);font-size:13px;line-height:1.6;margin:8px 0}strong{color:var(--ink);font-weight:600}
+.hero{border-left:3px solid var(--accent)}.engine-row{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:9px;padding:13px 0;border-top:1px solid var(--line)}.engine-row:last-child{padding-bottom:0}.number{font:13px ui-monospace,monospace;color:var(--accent)}.role{font-size:12px;color:var(--muted);margin-top:3px}.lock{font:10px ui-monospace,monospace;padding:5px 7px;background:var(--soft);color:var(--accent);border-radius:4px}
+label{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:600;margin:21px 0 2px}output{font:20px ui-monospace,monospace;color:var(--accent);white-space:nowrap}input[type=range]{width:100%;height:48px;accent-color:var(--accent);margin:0;cursor:pointer}
+.ends{display:flex;justify-content:space-between;font:11px ui-monospace,monospace;color:var(--muted)}.chips{display:flex;gap:7px;overflow:auto;padding:12px 1px 8px;scrollbar-width:thin}button{flex-shrink:0;min-height:44px;padding:10px 13px;border-radius:7px;border:1px solid var(--line);background:transparent;color:var(--ink);font:13px system-ui,sans-serif;cursor:pointer;transition:background .18s,transform .15s}button:hover{border-color:var(--accent)}button:active{transform:translateY(1px)}button[aria-pressed=true]{background:var(--soft);border-color:var(--accent);color:var(--accent)}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.board{display:grid;grid-template-columns:repeat(8,1fr);width:54px;height:54px;flex:none;border:1px solid var(--line);border-radius:4px;overflow:hidden}.board i{background:#eeeed2}.board i.dark{background:#769656}.preview{display:flex;gap:14px;align-items:center;margin-top:12px}.check{min-height:52px;margin-top:12px;font-weight:400;justify-content:flex-start;cursor:pointer}.check input{width:23px;height:23px;accent-color:var(--accent);flex:none}.status{font-size:12px;min-height:20px;color:var(--accent);padding:12px 2px 0;margin:0}
+body.blue{--accent:#dcb7ff;--soft:#332b48}.blue .board i{background:#faf0e6}.blue .board i.dark{background:#4e8ca5}.hint{border-left:2px solid var(--line);padding-left:12px;margin-top:16px}.still *{animation:none!important;transition:none!important}
+@keyframes arrive{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}@media(max-width:340px){section{padding:14px}.engine-row{gap:5px}.lock{font-size:9px}h2{font-size:21px}}
+</style></head><body><main id="content">
+<section class="hero"><div class="kicker">Independent native engines</div><h2>Maximum strength.<br>Two checks, every move.</h2><p>Full chooses the move. Lite evaluates that exact candidate before you see it.</p>
+<div class="engine-row"><span class="number">01</span><div><h3>Stockfish 19</h3><div class="role">Full · move recommendation</div></div><span class="lock">MAX</span></div>
+<div class="engine-row"><span class="number">02</span><div><h3>Stockfish 19 Lite</h3><div class="role">Independent · move verification</div></div><span class="lock">MAX</span></div></section>
+<section><div class="kicker">Search budget</div><label for="time">Time per search <output id="timeOut">0.9 s</output></label><input id="time" type="range" min="100" max="5000" step="50" value="900"><div class="ends"><span>FAST · 0.1 s</span><span>DEEP · 5 s</span></div><div class="chips" id="times" aria-label="Search budget presets"></div>
+<label for="depth">Depth cap <output id="depthOut">12</output></label><input id="depth" type="range" min="4" max="20" step="1" value="12"><div class="ends"><span>4 PLIES</span><span>20 PLIES</span></div><p class="hint">Each search stops at the first time or depth cap. Verification needs two searches, sometimes three. A shorter budget means less search, not a lower Elo. Both engines always use Skill Level 20 with no Elo limit.</p></section>
+<section><div class="kicker">Appearance</div><div class="preview"><div class="board" aria-hidden="true" id="board"></div><div><h3>Your board palette</h3><p>Control colors only. Piece recognition is learned separately.</p></div></div><div class="chips" id="themes" aria-label="Control panel palette"></div><label class="check" for="motion"><input id="motion" type="checkbox">Reduce interface motion</label><small>Highlights and evaluation never blink for screen capture, regardless of this setting.</small></section>
+<p class="status" id="saved" role="status" aria-live="polite"></p></main>
 <script>
-const $=id=>document.getElementById(id);let state={engine_time_ms:900,engine_depth:12,board_theme:0,reduce_motion:0};
+const $=id=>document.getElementById(id),state={engine_time_ms:900,engine_depth:12,board_theme:0,reduce_motion:0};
 try{if(window.EngineControls)Object.assign(state,JSON.parse(EngineControls.state()))}catch(e){}
 let timer;function save(k,v){state[k]=v;if(window.EngineControls)EngineControls.set(k,v);$('saved').textContent=window.EngineControls?'Saved on this phone':'Offline preview · settings not applied to app';clearTimeout(timer);timer=setTimeout(()=>$('saved').textContent='',2200);render()}
 function chips(id,values,current,format,action){const host=$(id);host.replaceChildren();values.forEach(v=>{const b=document.createElement('button');b.type='button';b.textContent=format(v);b.setAttribute('aria-pressed',String(v===current));b.onclick=()=>action(v);host.append(b)})}
-function seconds(v){return (v/1000).toLocaleString(undefined,{maximumFractionDigits:2})+' s'}
-function render(){
-$('time').value=state.engine_time_ms;$('timeOut').textContent=seconds(state.engine_time_ms);
-$('depth').value=state.engine_depth;$('depthOut').textContent=state.engine_depth;
-$('motion').checked=!!state.reduce_motion;document.body.classList.toggle('still',!!state.reduce_motion);document.body.classList.toggle('blue',state.board_theme===1);
-chips('times',[100,250,500,750,1000,1500,2000,3000,4000,5000],state.engine_time_ms,seconds,v=>save('engine_time_ms',v));
-chips('themes',[0,1],state.board_theme,v=>v?'Blue / pink-purple':'Green / classic',v=>save('board_theme',v))}
+function seconds(v){return(v/1000).toLocaleString(undefined,{maximumFractionDigits:2})+' s'}
+function render(){$('time').value=state.engine_time_ms;$('timeOut').textContent=seconds(state.engine_time_ms);$('depth').value=state.engine_depth;$('depthOut').textContent=state.engine_depth;$('motion').checked=!!state.reduce_motion;document.body.classList.toggle('still',!!state.reduce_motion);document.body.classList.toggle('blue',state.board_theme===1);chips('times',[100,250,500,750,1000,1500,2000,3000,4000,5000],state.engine_time_ms,seconds,v=>save('engine_time_ms',v));chips('themes',[0,1],state.board_theme,v=>v?'Blue / pink-purple':'Green / classic',v=>save('board_theme',v))}
 for(let i=0;i<64;i++){const c=document.createElement('i');if((Math.floor(i/8)+i%8)%2)c.className='dark';$('board').append(c)}
-$('time').oninput=e=>{$('timeOut').textContent=seconds(+e.target.value)};$('time').onchange=e=>save('engine_time_ms',+e.target.value);
-$('depth').oninput=e=>{$('depthOut').textContent=e.target.value};$('depth').onchange=e=>save('engine_depth',+e.target.value);
-$('motion').onchange=e=>save('reduce_motion',e.target.checked?1:0);render();
+$('time').oninput=e=>{$('timeOut').textContent=seconds(+e.target.value)};$('time').onchange=e=>save('engine_time_ms',+e.target.value);$('depth').oninput=e=>{$('depthOut').textContent=e.target.value};$('depth').onchange=e=>save('engine_depth',+e.target.value);$('motion').onchange=e=>save('reduce_motion',e.target.checked?1:0);render();
+const reportHeight=()=>{if(window.EngineControls&&EngineControls.contentHeight)EngineControls.contentHeight(Math.ceil($('content').getBoundingClientRect().height))};if(window.ResizeObserver)new ResizeObserver(reportHeight).observe($('content'));window.addEventListener('load',reportHeight);reportHeight();
 </script></body></html>

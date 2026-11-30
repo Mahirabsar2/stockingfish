@@ -18,6 +18,7 @@ import org.json.JSONObject;
 final class ControlPanel extends WebView {
     private final SharedPreferences prefs;
     private final Handler main = new Handler(Looper.getMainLooper());
+    private boolean destroyed;
 
     ControlPanel(Context context, SharedPreferences preferences) {
         super(context);
@@ -59,6 +60,15 @@ final class ControlPanel extends WebView {
             } catch (Exception error) { return "{}"; }
         }
 
+        @JavascriptInterface public void contentHeight(int cssPixels) {
+            final int height = UiKit.dp(getContext(), Math.max(120, Math.min(6000, cssPixels)));
+            main.post(() -> {
+                if (destroyed || getLayoutParams() == null || getLayoutParams().height == height) return;
+                android.view.ViewGroup.LayoutParams layout = getLayoutParams();
+                layout.height = height; setLayoutParams(layout);
+            });
+        }
+
         @JavascriptInterface public void set(String key, int raw) {
             final int value;
             if ("engine_time_ms".equals(key)) value = UiState.thinkMillis(raw);
@@ -70,6 +80,7 @@ final class ControlPanel extends WebView {
     }
 
     @Override public void destroy() {
+        destroyed = true;
         main.removeCallbacksAndMessages(null);
         removeJavascriptInterface("EngineControls");
         stopLoading();

@@ -96,6 +96,13 @@ final class BoardGeometry {
         }
         return palette*.82+edges/112*.18;
     }
+    /** Refit the seven internal grid lines at physical-pixel resolution. */
+    static Box refineSource(int[] pixels,int width,int height,Box estimate){
+        Box seeded=new Box(estimate.x,estimate.y,estimate.size,
+                score(pixels,width,height,estimate.x,estimate.y,estimate.size));
+        Box coarse=refine(pixels,width,height,seeded,Math.max(4,estimate.size/150));
+        return refine(pixels,width,height,coarse,2);
+    }
     private static double edge(int a,int b,double contrast){
         double delta=0;
         for(int shift:new int[]{16,8,0})delta+=Math.pow(((a>>shift)&255)-((b>>shift)&255),2);

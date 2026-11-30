@@ -101,7 +101,7 @@ public final class MainActivity extends Activity {
         shell.addView(scroll, body);
         shell.addView(UiKit.divider(this));
         navigation = UiKit.row(this);
-        navigation.setPadding(dp(12), dp(6), dp(12), dp(6));
+        navigation.setPadding(dp(8), dp(4), dp(8), dp(4));
         shell.addView(navigation, new LinearLayout.LayoutParams(-1, -2));
         setContentView(shell);
         shell.requestApplyInsets();
@@ -114,7 +114,7 @@ public final class MainActivity extends Activity {
         practice = null; sessionAction = null; depthValue = timeValue = diagnostic = null; testAction = null;
         liveMove = liveScore = liveDetails = liveCandidates = logBody = null; liveBar = null;
         page = UiKit.column(this);
-        page.setPadding(dp(24), dp(22), dp(24), dp(28));
+        page.setPadding(dp(18), dp(18), dp(18), dp(24));
         scroll.removeAllViews();
         scroll.addView(page, new ScrollView.LayoutParams(-1, -2));
         scroll.scrollTo(0, 0);
@@ -131,17 +131,18 @@ public final class MainActivity extends Activity {
 
     private void header() {
         LinearLayout row = UiKit.row(this);
-        TextView brand = text("Stockingfish", 21, UiKit.IVORY, UiKit.MEDIUM);
+        TextView brand = text("STOCKINGFISH", 15, UiKit.IVORY, UiKit.MEDIUM);
+        brand.setLetterSpacing(.12f);
         brand.setCompoundDrawablesWithIntrinsicBounds(new UiKit.Icon(this, "knight", UiKit.SAGE), null, null, null);
         brand.setCompoundDrawablePadding(dp(9));
         row.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
-        row.addView(UiKit.tag(this, "3.0.0"));
+        row.addView(UiKit.tag(this, UiState.VERSION));
         add(page, row, 0);
     }
 
     private void renderNavigation() {
         navigation.removeAllViews();
-        String[] labels = {"Home", "Setup", "Engine", "Guide", "Logs"};
+        String[] labels = {"Desk", "Setup", "Engine", "Guide", "Logs"};
         String[] icons = {"home", "setup", "engine", "guide", "logs"};
         for (int i = 0; i < labels.length; i++) {
             final int target = i;
@@ -154,7 +155,7 @@ public final class MainActivity extends Activity {
                     new UiKit.Icon(this, icons[i], selected ? UiKit.SAGE : UiKit.MUTED), null, null);
             button.setCompoundDrawablePadding(dp(5));
             button.setPadding(dp(2), dp(8), dp(2), dp(8));
-            button.setMinWidth(0); button.setMinimumWidth(0); button.setMinHeight(dp(64));
+            button.setMinWidth(0); button.setMinimumWidth(0); button.setMinHeight(dp(60));
             button.setBackground(UiKit.touch(this, selected ? UiKit.RAISED : UiKit.INK, 0, 14));
             button.setStateListAnimator(null); button.setSelected(selected);
             button.setContentDescription(labels[i] + (selected ? ", selected" : ""));
@@ -166,16 +167,15 @@ public final class MainActivity extends Activity {
     }
 
     private void home() {
-        pageTitle("See the next move.", "Full Stockfish 19 recommends · Lite verifies before play");
-        liveAnalysis();
+        pageTitle("Analysis desk", "Your board, tracked live. Two engines. One verified move.");
 
         LinearLayout session = card(page, 22);
         LinearLayout row = UiKit.row(this);
-        TextView label = text("Your session", 14, UiKit.SAGE, UiKit.MEDIUM);
+        TextView label = text("SESSION CONTROL", 11, UiKit.SAGE, UiKit.MONO);
         row.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
-        row.addView(text("On-device", 12, UiKit.MUTED, UiKit.MONO));
+        row.addView(UiKit.tag(this, "OFFLINE"));
         add(session, row, 0);
-        sessionTitle = text("", 24, UiKit.IVORY, UiKit.DISPLAY);
+        sessionTitle = text("", 23, UiKit.IVORY, UiKit.DISPLAY);
         add(session, sessionTitle, 14);
         sessionDetail = text("", 14, UiKit.MUTED, UiKit.BODY);
         sessionDetail.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -197,15 +197,20 @@ public final class MainActivity extends Activity {
             if (OverlayService.running) stopCapture(); else start();
         });
         add(session, sessionAction, 20);
-        action(page, "Review setup", false, () -> showDestination(1), 12);
-        note(page, "Local by design", "Frames stay in memory on this phone. No uploads, accounts or analytics.", UiKit.SAGE, 22);
-        action(page, "Learn a fresh board theme", false, this::learnCurrentTheme, 12);
-        action(page, "View moves & errors", false, () -> showDestination(4), 12);
-        note(page, "No floating controls", "Only source/destination squares and evaluation appear above your board. Pause, Learn theme and Stop live in the notification. Uncertain positions hide highlights; check Logs for the reason.", UiKit.SAGE, 14);
+        LinearLayout shortcuts = UiKit.row(this);
+        Button setupButton = UiKit.button(this, "Session setup", false, () -> showDestination(1));
+        Button learnButton = UiKit.button(this, "Learn pieces", false, this::learnCurrentTheme);
+        shortcuts.addView(setupButton, new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout.LayoutParams shortcutParams = new LinearLayout.LayoutParams(0, -2, 1); shortcutParams.leftMargin = dp(8);
+        shortcuts.addView(learnButton, shortcutParams); add(page, shortcuts, 12);
+        liveAnalysis();
+        note(page, "Continuous capture. Steady guidance.", "Only square borders and evaluation sit over the board. The scan never hides them to take a screenshot. Pause, Learn theme and Stop are in the notification.", UiKit.SAGE, 16);
+        action(page, "Open session events", false, () -> showDestination(4), 12);
+        note(page, "Private by design", "Frames stay in memory. No uploads, accounts or analytics. Practice games only, where assistance is permitted.", UiKit.MUTED, 14);
     }
 
     private void setup() {
-        pageTitle("Make room\nfor your board.", "A few permissions. You stay in control.");
+        pageTitle("Session setup", "Three controls. Clear permissions. Nothing running in secret.");
         LinearLayout overlay = card(page, 22);
         section(overlay, "01", "Display over other apps");
         overlayState = text("", 13, UiKit.SAGE, UiKit.MEDIUM); add(overlay, overlayState, 10);
@@ -229,9 +234,9 @@ public final class MainActivity extends Activity {
     }
 
     private void engine() {
-        pageTitle("Maximum strength.\nYour tempo.", "Full Stockfish 19 + Stockfish 19 Lite · offline.");
+        pageTitle("Engine room", "Maximum strength is locked. Set your search budget.");
         engineControls = new ControlPanel(this, prefs);
-        LinearLayout.LayoutParams controlsLayout = new LinearLayout.LayoutParams(-1, dp(1100));
+        LinearLayout.LayoutParams controlsLayout = new LinearLayout.LayoutParams(-1, dp(420));
         controlsLayout.topMargin = dp(12);
         page.addView(engineControls, controlsLayout);
         note(page, "Read the score correctly", "Full Stockfish 19 chooses the move. Stockfish 19 Lite independently evaluates that exact move before it appears. Both run at maximum strength. The bar uses Lite's candidate score, always from White's perspective; positive favors White. Time and depth caps still limit search.", UiKit.SAGE, 16);
@@ -246,7 +251,7 @@ public final class MainActivity extends Activity {
     }
 
     private void guide() {
-        pageTitle("A little guidance.\nA better session.", "Start fresh. Keep the board clear. Know the limits.");
+        pageTitle("Field guide", "Get a reliable read. Understand every signal.");
         LinearLayout first = card(page, 22);
         add(first, text("Your first session", 23, UiKit.IVORY, UiKit.DISPLAY), 0);
         guideStep(first, "1", "Choose a permitted practice game", "Use a new standard Chess.com bot game. The app can recover at most the first two plies; it cannot reliably reconstruct a game already in progress.");
@@ -264,7 +269,7 @@ public final class MainActivity extends Activity {
         }
         add(palette, text("Local Stockfish-based estimates, not Chess.com Game Review grades. Great uses a large searched alternative gap; Brilliant uses a conservative searched sacrifice heuristic. Book covers a small named opening seed. No invented labels for unverified positions.", 12, UiKit.MUTED, UiKit.BODY), 14);
         action(page, "Replay onboarding", false, () -> onboarding(0), 16);
-        note(page, "When a move disappears", "Animation, low confidence, a covered board or lost history hides the suggestion. Clear the board and wait. If history is lost, begin a new game; there is no manual position editor.", UiKit.WARNING, 16);
+        note(page, "If the board becomes uncertain", "The scan keeps running. One bad frame has a short grace period; a changed board immediately removes the previous move. A last-verified bar can remain for up to 10 seconds, labelled LAST. Keep the board clear to recover. Up to four missed legal plies can be recovered only when the resulting state is unique; otherwise start a fresh game.", UiKit.WARNING, 16);
         note(page, "Installation security", "This build is not Play-certified. A new signature does not guarantee that Play Protect accepts it. Do not disable Play Protect. Review the source and compare the published APK checksum and certificate fingerprint.", UiKit.WARNING, 16);
         LinearLayout about = card(page, 16);
         add(about, text("Built for local analysis", 23, UiKit.IVORY, UiKit.DISPLAY), 0);
@@ -278,10 +283,10 @@ public final class MainActivity extends Activity {
     private void liveAnalysis() {
         LinearLayout card = card(page, 18);
         LinearLayout top = UiKit.row(this);
-        top.addView(text("LIVE ANALYSIS", 11, UiKit.SAGE, UiKit.MONO), new LinearLayout.LayoutParams(0, -2, 1));
+        top.addView(text("VERIFIED LINE", 11, UiKit.SAGE, UiKit.MONO), new LinearLayout.LayoutParams(0, -2, 1));
         top.addView(UiKit.tag(this, "FULL + LITE"));
         add(card, top, 0);
-        liveMove = text("Waiting for a verified board", 24, UiKit.IVORY, UiKit.DISPLAY);
+        liveMove = text("Waiting for a verified board", 27, UiKit.IVORY, UiKit.DISPLAY);
         liveMove.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         add(card, liveMove, 17);
         liveDetails = text("No screen captured. Open a fresh permitted bot/practice board to begin.", 13, UiKit.MUTED, UiKit.BODY);
@@ -309,9 +314,11 @@ public final class MainActivity extends Activity {
             liveMove.setText(active ? "Waiting for a verified board" : "Waiting for a practice board");
             liveDetails.setText(active ? OverlayService.publicStatus.replace('\n', ' ')
                     : "No screen captured. Start a fresh, permitted Chess.com bot/practice game.");
-            liveScore.setText("White perspective · no score yet");
-            liveCandidates.setText("No verified candidates. Open Logs for recognition or engine errors.");
-            liveBar.setScore(0, false);
+            UciEngine.Result previous = OverlayService.publicEvaluation;
+            liveScore.setText(previous == null ? "White perspective · no score yet"
+                    : "LAST VERIFIED · White " + previous.score.label + " · not a current move");
+            liveCandidates.setText("No current verified candidates. The scan keeps running; open Logs for details.");
+            liveBar.setScore(previous == null ? 0 : previous.score.whiteCp, previous != null);
             return;
         }
         liveMove.setText(result.quality.label + "   " + UiState.moveLabel(result.move));
@@ -358,18 +365,22 @@ public final class MainActivity extends Activity {
     }
 
     private void logs() {
-        pageTitle("Every move. Every pause.", "Private on-device diagnostics · last 300 events");
+        pageTitle("Session events", "Moves, recognition and engine checks. Only on this phone.");
         LinearLayout card = card(page, 16);
+        android.widget.HorizontalScrollView filterScroll = new android.widget.HorizontalScrollView(this);
+        filterScroll.setHorizontalScrollBarEnabled(false);
         LinearLayout filters = UiKit.row(this);
+        filterScroll.addView(filters);
         for (String filter : new String[]{"ALL", "MOVE", "ERROR", "SCAN", "ANALYSIS"}) {
-            Button chip = UiKit.button(this, filter, filter.equals(logFilter), () -> {
-                logFilter = "".equals(logFilter) && filter.equals("ALL") ? "" : filter.equals("ALL") ? "" : filter;
-                renderLogs();
+            Button chip = UiKit.button(this, filter, filter.equals(logFilter) || (filter.equals("ALL") && logFilter.isEmpty()), () -> {
+                logFilter = filter.equals("ALL") ? "" : filter;
+                showDestination(4);
             });
-            chip.setTextSize(10); chip.setMinHeight(dp(44));
-            filters.addView(chip, new LinearLayout.LayoutParams(0, dp(48), 1));
+            chip.setTextSize(12); chip.setMinHeight(dp(44));
+            LinearLayout.LayoutParams filterParams = new LinearLayout.LayoutParams(-2, -2); filterParams.rightMargin = dp(6);
+            filters.addView(chip, filterParams);
         }
-        add(card, filters, 0);
+        add(card, filterScroll, 0);
         logBody = text("No events yet. Start an approved practice session.", 12, UiKit.MUTED, UiKit.MONO);
         logBody.setTextIsSelectable(true);
         logBody.setFocusable(true);

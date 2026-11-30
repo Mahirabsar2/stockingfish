@@ -1,8 +1,8 @@
 # Stockingfish
 
-Native, offline Android chess analysis for permitted bot/practice sessions. **3.0.0** restores the correct dual-engine setup: **Full Stockfish 19 chooses the move; Stockfish 19 Lite independently evaluates that exact candidate before publication.** Board-aligned neon highlights and the evaluation bar use the verified Lite result. Home, Setup, Engine, Guide and local Logs remain available.
+Native, offline Android chess analysis for permitted bot/practice sessions. **3.1.0** adds event-driven latest-frame tracking, bounded legal recovery after missed moves, persistent thicker square-aligned highlights, and a redesigned session-first interface. **Full Stockfish 19 chooses the move; Stockfish 19 Lite independently evaluates that exact candidate before publication.** Both engines remain at maximum strength. Home, Setup, Engine, Guide and local Logs remain available.
 
-**Not a validated universal recognizer.** Real-device installation, TalkBack/font-scale behavior and the complete Chess.com capture workflow have not been verified for this build. Version 3.0.0 identifies the corrected build, not a claim that all device workflows are certified. Recognition can abstain. Do not use assistance in games where it is prohibited. The app cannot verify opponent type.
+**Not a validated universal recognizer.** Real-device installation, TalkBack/font-scale behavior and the complete Chess.com capture workflow have not been verified for this build. Version 3.1.0 identifies this release, not a claim that all device workflows are certified. Recognition can abstain. Do not use assistance in games where it is prohibited. The app cannot verify opponent type.
 
 ## Downloads
 
@@ -64,7 +64,7 @@ The GitHub Actions workflow signs with encrypted repository secrets before uploa
 ```sh
 bash tools/test.sh
 python3 tools/source-archive.py
-python3 tests/test_release.py build/stockingfish-3.0.0-arm64.apk dist/stockingfish-3.0.0-source.zip
+python3 tests/test_release.py build/stockingfish-3.1.0-arm64.apk dist/stockingfish-3.1.0-source.zip
 ```
 
 Core tests cover perft 20/400/8902, move history/FEN, confidence/stability, stale-session rejection and UCI score handling. UI-state tests cover consent/readiness, bounded settings and non-fabricated move/confidence labels. Theme calibration tests cover both orientations, ambiguity rejection and transformed positions. Structural tests verify manifest privacy, dependency sources and APK/source contents. The CI model test reads actual classic/blue fixtures; the real-theme test exercises locally downloaded Neo/Neon artwork. These are not a substitute for Android installation or live recognition tests. See [verification notes](docs/verification.md).
@@ -96,5 +96,13 @@ Application: GNU GPL v3 or later. Stockfish, Fenshot, ONNX Runtime and LLVM reta
 Automatic CNN recognition remains the default for supported pieces. Explicitly supervised session calibration supports green/purple boards with the actual Chess.com **Neo** (`ejgfv`) and **Neon** artwork. Start an untouched standard bot/practice board before any moves; use the notification's **Learn theme**, confirm the starting position, select the bottom side, keep the board still and unobstructed until learning finishes. Templates stay in memory only; relearn for every screen-share session or artwork change. Uncertain positions, ambiguous reads, overlays covering squares and illegal continuations pause recommendations. Calibration does not infer midgame history.
 
 The workflow tests all 12 actual Neo/Neon pieces on green/purple palettes, both board orientations, and a three-ply position. It does not redistribute Chess.com images. This offline fixture is not a complete physical Chess.com/device test. Android can revoke screen sharing or stop the service, so persistence is subject to Android.
+
+### Live tracking and stable rendering
+
+The capture listener continuously drains `ImageReader` and keeps only the latest pending image. Recognition and bounded legal replay run off the main thread; a static image is rechecked without hiding the overlay. This is event-driven live tracking, not a claim of 60-fps inference. A known paint fingerprint reconstructs only the app's own alpha-blended pixels from the current capture; historical board pixels are never substituted.
+
+Transient uncertainty preserves legal history. Current move guidance expires after 1.2 seconds without confirmation, or immediately when a changed placement is observed. A previous evaluation is explicitly labelled and expires after 10 seconds without a confirmed board. Reacquisition continues; an uncertain frame does not stop the service. Recovery can reconcile up to four missed plies from a known position only when the legal state is unique and the bounded search completes. Unknown midgame history still requires a fresh standard game.
+
+Capture and highlights use physical-pixel coordinates, source-resolution grid refinement, an explicit window origin and thicker high-contrast outlines. Actual hardware compositor behavior, full-game endurance, rotation and pixel alignment still require device testing.
 
 See [verification notes](docs/verification.md).

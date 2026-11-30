@@ -2,49 +2,123 @@ package dev.stockingfish.app;
 
 import java.util.*;
 
-/** Fail-closed temporal tracker. Hidden FEN fields come only from legal replay from a known start. */
+/** Legal replay from a known start. Ambiguous or budget-limited recovery never invents FEN fields. */
 final class GameTracker {
     static final class State {
-        final boolean confirmed,whiteBottom; final String reason,move; final ChessPosition position;
-        State(boolean c, ChessPosition p, boolean w, String r, String m){confirmed=c;position=p;whiteBottom=w;reason=r;move=m;}
+        final boolean confirmed, whiteBottom;
+        final String reason, move;
+        final ChessPosition position;
+        State(boolean c, ChessPosition p, boolean w, String r, String m) {
+            confirmed = c; position = p; whiteBottom = w; reason = r; move = m;
+        }
     }
     private ChessPosition position;
-    private boolean orientation=true;
-    private String lastMove="";
-    ChessPosition position(){return position;}
-    boolean whiteBottom(){return orientation;}
-    static String toPlacement(char[] board){
-        StringBuilder s=new StringBuilder();
-        for(int rank=7;rank>=0;rank--){int empty=0;for(int file=0;file<8;file++){char p=board[rank*8+file];if(p=='.')empty++;else{if(empty>0){s.append(empty);empty=0;}s.append(p);}}if(empty>0)s.append(empty);if(rank>0)s.append('/');}
+    private boolean orientation = true;
+    private static final int RECOVERY_NODES = 180000;
+    ChessPosition position() { return position; }
+    boolean whiteBottom() { return orientation; }
+    static String toPlacement(char[] board) {
+        StringBuilder s = new StringBuilder();
+        for (int rank = 7; rank >= 0; rank--) {
+            int empty = 0;
+            for (int file = 0; file < 8; file++) {
+                char p = board[rank * 8 + file];
+                if (p == '.') empty++;
+                else { if (empty > 0) { s.append(empty); empty = 0; } s.append(p); }
+            }
+            if (empty > 0) s.append(empty);
+            if (rank > 0) s.append('/');
+        }
         return s.toString();
     }
-    State observe(char[] canonical, boolean whiteBottom, float minimumConfidence, long time){
-        if(minimumConfidence<.7f)return new State(false,position,orientation,"Uncertain square — preserving last valid position","");
-        List<Match> matches=reachable(canonical);
-        if(matches.size()!=1)return new State(false,position,orientation,position==null?"Start a fresh standard bot game; move history is unknown":"Position mismatch — waiting for legal continuation or new game","");
-        Match m=matches.get(0);position=m.p;orientation=whiteBottom;lastMove=m.move;return new State(true,position,orientation,"Confirmed",lastMove);
+    synchronized State observe(char[] canonical, boolean whiteBottom, float confidence, long time) {
+        if (!Float.isFinite(confidence) || confidence < .7f) return uncertain("Uncertain square — preserving legal history");
+        List<Match> matches = reachable(canonical);
+        if (matches.size() != 1) return mismatch();
+        return commit(matches.get(0), whiteBottom);
     }
-    State observeBoth(char[] bottomLeft, float confidence, long time){
-        char[] rotated=new char[64];for(int i=0;i<64;i++)rotated[63-i]=bottomLeft[i];
-        List<Match> a=reachable(bottomLeft),b=reachable(rotated);
-        if(a.size()+b.size()!=1)return new State(false,position,orientation,position==null?"History/orientation unknown — open a new standard bot game":"Board uncertain or missed moves — preserving last valid FEN","");
-        return observe(a.size()==1?bottomLeft:rotated,a.size()==1,confidence,time);
+    synchronized State observeBoth(char[] bottomLeft, float confidence, long time) {
+        if (!Float.isFinite(confidence) || confidence < .7f || bottomLeft == null || bottomLeft.length != 64)
+            return uncertain("Uncertain square — preserving legal history");
+        char[] rotated = new char[64];
+        for (int i = 0; i < 64; i++) rotated[63 - i] = bottomLeft[i];
+        // A confirmed orientation is not guessed again on every animation frame.
+        List<Match> a = reachable(bottomLeft), b = reachable(rotated);
+        if (a.size() + b.size() != 1) return mismatch();
+        return commit(a.size() == 1 ? a.get(0) : b.get(0), a.size() == 1);
     }
-    private static final class Match {final ChessPosition p;final String move;Match(ChessPosition p,String m){this.p=p;move=m;}}
-    private List<Match> reachable(char[] target){
-        LinkedHashMap<String,Match> out=new LinkedHashMap<>();if(target==null||target.length!=64)return new ArrayList<>();
-        ChessPosition root=position==null?ChessPosition.start():position;
-        if(root.sameBoard(target))out.put(root.fen(),new Match(root,""));
-        // A newly visible start position is a safe game boundary. Never infer rights from piece locations.
-        ChessPosition start=ChessPosition.start();if(start.sameBoard(target))out.put(start.fen(),new Match(start,""));
-        matchChildren(root,target,out,2,"");return new ArrayList<>(out.values());
+    private State mismatch() {
+        return uncertain(position == null ? "Open a fresh standard practice game — history is unknown"
+                : "Reacquiring legal position — keep the board clear; restart from a fresh game if moves were missed");
     }
-    private void matchChildren(ChessPosition p,char[] target,Map<String,Match> out,int remaining,String path){
-        if(remaining==0)return;for(ChessPosition.Move m:p.legalMoves()){
-            ChessPosition n=p.apply(m);String moves=path.isEmpty()?m.uci():path+" "+m.uci();
-            if(n.sameBoard(target))out.put(n.fen(),new Match(n,moves));
-            // With two plies left, reject positions more than 8 changed squares away (castling moves four).
-            if(remaining>1){int diff=0;char[] b=n.board();for(int i=0;i<64;i++)if(b[i]!=target[i])diff++;if(diff<=4)matchChildren(n,target,out,remaining-1,moves);}
+    private State uncertain(String reason) { return new State(false, position, orientation, reason, ""); }
+    private State commit(Match match, boolean whiteBottom) {
+        position = match.p; orientation = whiteBottom;
+        return new State(true, position, orientation, "Confirmed", match.move);
+    }
+    private static final class Match {
+        final ChessPosition p; final String move;
+        Match(ChessPosition p, String move) { this.p = p; this.move = move; }
+    }
+    private static final class Search {
+        int nodes;
+        boolean exhausted;
+        final Map<String, Match> matches = new LinkedHashMap<>();
+    }
+    private List<Match> reachable(char[] target) {
+        if (target == null || target.length != 64) return Collections.emptyList();
+        ChessPosition start = ChessPosition.start(), root = position == null ? start : position;
+        if (start.sameBoard(target)) return Collections.singletonList(new Match(start, ""));
+        if (root.sameBoard(target)) return Collections.singletonList(new Match(root, ""));
+        // Prefer the shortest uniquely legal continuation; a visually unchanged board does not
+        // imply an invisible repetition cycle. Bootstrap remains limited to two observed plies.
+        int maximum = position == null ? 2 : 4;
+        for (int depth = 1; depth <= maximum; depth++) {
+            Search search = new Search();
+            matchChildren(root, target, depth, "", search);
+            if (search.exhausted) return Collections.emptyList();
+            if (!search.matches.isEmpty()) return new ArrayList<>(search.matches.values());
         }
+        return Collections.emptyList();
+    }
+    private void matchChildren(ChessPosition p, char[] target, int remaining, String path, Search search) {
+        if (search.exhausted || search.matches.size() > 1) return;
+        if (++search.nodes > RECOVERY_NODES) { search.exhausted = true; return; }
+        if (!canReach(p, target, remaining)) return;
+        for (ChessPosition.Move m : p.legalMoves()) {
+            ChessPosition next = p.apply(m);
+            String moves = path.isEmpty() ? m.uci() : path + " " + m.uci();
+            if (next.sameBoard(target)) search.matches.put(next.fen(), new Match(next, moves));
+            else if (remaining > 1) matchChildren(next, target, remaining - 1, moves, search);
+            if (search.exhausted || search.matches.size() > 1) return;
+        }
+    }
+    private static boolean canReach(ChessPosition p, char[] target, int remaining) {
+        char[] board = p.board();
+        int differences = 0, whiteMissing = 0, blackMissing = 0;
+        int whiteMoves = (remaining + (p.whiteToMove ? 1 : 0)) / 2;
+        int blackMoves = remaining - whiteMoves;
+        for (int i = 0; i < 64; i++) {
+            if (board[i] == target[i]) continue;
+            differences++;
+            char piece = target[i];
+            if (piece == '.') continue;
+            boolean white = Character.isUpperCase(piece);
+            if (white) whiteMissing++; else blackMissing++;
+            if (piece == 'P' || piece == 'p') {
+                boolean possible = false;
+                int moves = white ? whiteMoves : blackMoves;
+                for (int j = 0; j < 64 && !possible; j++) if (board[j] == piece) {
+                    int ranks = ((i >> 3) - (j >> 3)) * (white ? 1 : -1);
+                    int files = Math.abs((i & 7) - (j & 7));
+                    int minMoves = ranks - (((j >> 3) == (white ? 1 : 6) && ranks >= 2 && files < ranks) ? 1 : 0);
+                    possible = ranks > 0 && files <= ranks && minMoves <= moves;
+                }
+                if (!possible) return false;
+            }
+        }
+        // A castle can place two friendly pieces in one move; every other move places one.
+        return differences <= remaining * 4 && (whiteMissing + 1) / 2 <= whiteMoves
+                && (blackMissing + 1) / 2 <= blackMoves;
     }
 }

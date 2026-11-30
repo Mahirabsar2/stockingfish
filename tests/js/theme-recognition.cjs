@@ -73,5 +73,9 @@ for(const theme of ['neo','neon']){
       stem+'-start.pixels',stem+'-moved.pixels',String(white)],{encoding:'utf8'});
     assert.equal(java.status,0,`${theme}/${name}/${white}: ${java.stdout}${java.stderr}`);
     console.log(`${theme}/${name}/${white?'White':'Black'}: ${java.stdout.trim()}`);
+    const overlay=spawnSync('java',['-cp',classes,'dev.stockingfish.app.OverlayFixtureTests',
+      stem+'-start.pixels',stem+'-moved.pixels',String(white)],{encoding:'utf8'});
+    assert.equal(overlay.status,0,`${theme}/${name}/${white}: ${overlay.stdout}${overlay.stderr}`);
+    console.log(`${theme}/${name}/${white?'White':'Black'}: ${overlay.stdout.trim()}`);
   }
 }

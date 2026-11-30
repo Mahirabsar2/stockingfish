@@ -87,6 +87,8 @@ final class BoardRecognizer implements AutoCloseable {
         float scale = Math.min(1f, 1000f / Math.max(w, h));
         int sw = Math.max(1, Math.round(w * scale)), sh = Math.max(1, Math.round(h * scale));
         Bitmap resized = scale == 1 ? source : Bitmap.createScaledBitmap(source, sw, sh, true);
+        int[] fullPixels = new int[w * h];
+        source.getPixels(fullPixels, 0, w, 0, 0, w, h);
         int[] pixels = new int[sw * sh];
         resized.getPixels(pixels, 0, sw, 0, 0, sw, sh);
         if (resized != source) resized.recycle();
@@ -102,9 +104,9 @@ final class BoardRecognizer implements AutoCloseable {
             learningPixels = null;
             return Collections.emptyList();
         }
-        float inv = 1 / scale;
+        float sx = w / (float) sw, sy = h / (float) sh;
         BoardGeometry.Box best = boxes.get(0);
-        lastGeometry = bounds(best, inv);
+        lastGeometry = preciseBounds(best, sx, sy, fullPixels, w, h);
         if (best.score > .85) prior = best;
         // Never train on, or interpret, pixels covered by our own persistent panel.
         if (covered != null && RectF.intersects(lastGeometry, covered)) {
@@ -148,7 +150,7 @@ final class BoardRecognizer implements AutoCloseable {
 
         List<Detection> out = new ArrayList<>();
         for (BoardGeometry.Box box : boxes) {
-            RectF original = bounds(box, inv);
+            RectF original = preciseBounds(box, sx, sy, fullPixels, w, h);
             if (covered != null && RectF.intersects(original, covered)) continue;
             if (learned != null) {
                 ThemeTemplates.Read read = learned.classify(pixels, sw, sh, box);
@@ -205,9 +207,12 @@ final class BoardRecognizer implements AutoCloseable {
         diagnostic = "Learning theme — hold the untouched board still";
     }
 
-    private static RectF bounds(BoardGeometry.Box box, float scale) {
-        return new RectF(box.x * scale, box.y * scale,
-                (box.x + box.size) * scale, (box.y + box.size) * scale);
+    private static RectF preciseBounds(BoardGeometry.Box box, float sx, float sy,
+                                       int[] pixels, int width, int height) {
+        BoardGeometry.Box scaled = new BoardGeometry.Box(Math.round(box.x * sx), Math.round(box.y * sy),
+                Math.round(box.size * (sx + sy) / 2), box.score);
+        BoardGeometry.Box precise = BoardGeometry.refineSource(pixels, width, height, scaled);
+        return new RectF(precise.x, precise.y, precise.x + precise.size, precise.y + precise.size);
     }
 
     private static boolean plausible(char[] board) {

@@ -1,5 +1,17 @@
 # Verification record
 
+## 3.1.0 live tracking and interface redesign
+
+- Continued the existing isolated `release/chess-club` worktree and saved live-tracking design/plan. Chat tools expose searchable excerpts, not complete transcript exports; no claim is made that every chat was read end-to-end. A read-only reviewer attempt failed with provider HTTP 403, so the diff was reviewed directly; no independent review is claimed.
+- Reproduced the previous `old evaluation expires` regression at the exact 10-second boundary. The expiry is now exclusive, and the service uses the same tested `LiveDisplayState.evaluationVisible` gate instead of a separate retained-evaluation timer.
+- `bash tools/test.sh` passed 35 core, 28 UI, 31 theme/grid, 41 analysis/highlight/log, 29 dual-engine, 8 UCI transcript, 14 live tracking and 26 live rendering assertions (212 JVM assertions), plus 12 Python source/release contracts. Live cases include three/four missed plies, ambiguous-history refusal, both orientations, confidence rejection, new games, current-frame overlay reconstruction, sparse paint history, per-axis transforms, source-resolution grid refinement and expiry/privacy boundaries.
+- Actual ONNX classic and blue fixtures passed exact 64-square placement with minimum confidence 0.922 and 0.906. All eight Neo/Neon, green/purple, White/Black artwork combinations passed exact placement; 32 additional cases reconstructed current pieces underneath persistent highlights. These are reproducible artwork fixtures, not a physical Chess.com endurance test.
+- Built and signed the local API 35 APK. Package metadata reports `3.1.0` / `30100`; `resources.arsc` is stored and four-byte aligned; APK v2/v3 signatures verify with the existing release certificate SHA-256 `d7626c72454a840c431843c5271cc0b30c0ae9bc351134586a9c48d9ee49064f`.
+- Extracted both engines and the C++ runtime from that signed local APK into executable private scratch. `EngineIntegrationTests` passed all 14 native assertions: Full/Lite identities, embedded NNUEs, independently verified exact candidate, both sides, forced-root search, time cap, cancellation and recovery. Do not prepend an arbitrary `LD_LIBRARY_PATH` to the harness Java launcher; the normal configured execution environment ran these checks successfully.
+- Browser navigation loaded the offline redesigned engine screen and theme control. A page-context introspection call was blocked by the page's strict CSP; the CSP was not weakened for testing. No browser-console application errors were reported. Browser checks do not validate native Android layout or the preference bridge on-device.
+- Final GitHub Actions build, exact CI-asset download, source-revision comparison and publication are separate release gates; their final results are recorded in the release notes and delivery response, not presumed here.
+- Device installation, full-game endurance, hardware compositor/color behavior, actual pixel alignment/rotation, TalkBack and large-font behavior remain unverified. No Rust rewrite or universal piece-theme support is claimed.
+
 ## 3.0.0 corrected dual-engine build
 
 - Recovered the last eight Stockingfish chats. The prior 11.9 MB APK was rejected because it packaged Lite only. User confirmed maximum strength for both roles: Full recommends; Lite verifies the exact candidate before display. The user requested no subagents; this continuation uses direct review and verification only. No independent review is claimed.

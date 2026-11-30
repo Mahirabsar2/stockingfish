@@ -37,7 +37,7 @@ d8 --min-api 26 --lib "$ANDROID_JAR" --output build/dex \
 python3 - <<'PY'
 from pathlib import Path
 import shutil, struct, zipfile
-out = Path('build/stockingfish-3.0.0-arm64-unsigned.apk')
+out = Path('build/stockingfish-3.1.0-arm64-unsigned.apk')
 shutil.copyfile('build/base.apk', out)
 # Append rather than re-zip aapt2 output: preserve its aligned resources.arsc.
 with zipfile.ZipFile(out, 'a', compression=zipfile.ZIP_DEFLATED, compresslevel=6) as z:
@@ -57,7 +57,7 @@ with zipfile.ZipFile(out) as z, out.open('rb') as raw:
     assert item.compress_type == zipfile.ZIP_STORED and offset % 4 == 0, 'resources.arsc alignment'
 print('PASS resources.arsc: stored and 4-byte aligned')
 PY
-UNSIGNED_APK=build/stockingfish-3.0.0-arm64-unsigned.apk
+UNSIGNED_APK=build/stockingfish-3.1.0-arm64-unsigned.apk
 if [ "${UNSIGNED:-0}" = 1 ]; then
     printf 'Unsigned CI APK: %s/%s\n' "$ROOT" "$UNSIGNED_APK"
 else
@@ -65,7 +65,7 @@ else
     : "${KS_ALIAS:?Set KS_ALIAS}"
     : "${KS_PASS_FILE:?Set KS_PASS_FILE to its private password file}"
     command -v apksigner >/dev/null
-    OUT=build/stockingfish-3.0.0-arm64.apk
+    OUT=build/stockingfish-3.1.0-arm64.apk
     # apksigner consumes password-file lines sequentially, even for the same file.
     # Read once into a child environment so the shared store/key password can be reused.
     KS_PASS=$(cat "$KS_PASS_FILE")

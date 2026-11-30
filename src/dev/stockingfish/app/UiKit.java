@@ -20,10 +20,10 @@ import android.widget.TextView;
 
 /** Deliberately small, offline-native visual system. All dimensions are dp or sp. */
 final class UiKit {
-    static final int INK = 0xff101612, SURFACE = 0xff19211b, RAISED = 0xff222d25;
-    static final int BORDER = 0xff354338, IVORY = 0xfff3f0e7, SAGE = 0xffb9d59b;
-    static final int MUTED = 0xffadb9aa, WARNING = 0xffe5bd84, DANGER = 0xfff0ad9d;
-    static final Typeface DISPLAY = Typeface.create("serif", Typeface.NORMAL);
+    static final int INK = 0xff0b1119, SURFACE = 0xff121d29, RAISED = 0xff1a2a39;
+    static final int BORDER = 0xff2b4052, IVORY = 0xffedf5f6, SAGE = 0xff74e1c0;
+    static final int MUTED = 0xffa6bacb, WARNING = 0xfff1cb87, DANGER = 0xffffb2a6;
+    static final Typeface DISPLAY = Typeface.create("sans-serif-medium", Typeface.NORMAL);
     static final Typeface BODY = Typeface.create("sans-serif", Typeface.NORMAL);
     static final Typeface MEDIUM = Typeface.create("sans-serif-medium", Typeface.NORMAL);
     static final Typeface MONO = Typeface.create("monospace", Typeface.NORMAL);
@@ -42,7 +42,7 @@ final class UiKit {
     static Drawable touch(Context c, int fill, int stroke, int radius) {
         ColorStateList feedback = new ColorStateList(new int[][] {
                 new int[] {android.R.attr.state_focused}, new int[] {}
-        }, new int[] {0x55b9d59b, 0x33b9d59b});
+        }, new int[] {0x5574e1c0, 0x3374e1c0});
         return new RippleDrawable(feedback, shape(c, fill, stroke, radius),
                 shape(c, 0xffffffff, 0, radius));
     }
@@ -72,7 +72,7 @@ final class UiKit {
         LinearLayout layout = column(c);
         int padding = dp(c, 18);
         layout.setPadding(padding, padding, padding, padding);
-        layout.setBackground(shape(c, SURFACE, BORDER, 20));
+        layout.setBackground(shape(c, SURFACE, BORDER, 12));
         return layout;
     }
     static void add(LinearLayout parent, View child, int top) {
@@ -89,7 +89,7 @@ final class UiKit {
     static TextView tag(Context c, String value) {
         TextView tag = text(c, value, 12, SAGE, MEDIUM);
         tag.setPadding(dp(c, 10), dp(c, 6), dp(c, 10), dp(c, 6));
-        tag.setBackground(shape(c, RAISED, 0, 8));
+        tag.setBackground(shape(c, RAISED, BORDER, 6));
         return tag;
     }
     static Button button(Context c, String label, boolean primary, Runnable action) {
@@ -102,7 +102,7 @@ final class UiKit {
         button.setMinHeight(dp(c, 54));
         button.setMinimumHeight(dp(c, 54));
         button.setPadding(dp(c, 16), dp(c, 13), dp(c, 16), dp(c, 13));
-        button.setBackground(touch(c, primary ? SAGE : RAISED, primary ? 0 : BORDER, 14));
+        button.setBackground(touch(c, primary ? SAGE : RAISED, primary ? 0 : BORDER, 10));
         button.setStateListAnimator(null);
         button.setOnClickListener(v -> action.run());
         return button;

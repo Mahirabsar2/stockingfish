@@ -16,7 +16,7 @@ public final class UiContractTests {
         check(UiState.thinkMillis(750) == 750, "saved thinking time");
         check(UiState.thinkMillis(1200) == 1200, "fractional quick time");
         check(UciEngine.maximumStrengthCommand().equals("setoption name Skill Level value 20\nsetoption name UCI_LimitStrength value false"), "maximum strength locked for both engines");
-        check(UiState.VERSION.equals("3.0.0"), "corrected dual-engine build version");
+        check(UiState.VERSION.equals("3.1.0"), "live tracking redesign version");
         check(UiState.scanOverlayVisibility(false) == 0, "overlay stays visible while scanning");
         check(UiState.scanOverlayVisibility(true) == 8, "overlay hides only when stopped");
         check(UiState.targetMatches("com.android.chrome", false), "browser target allowed");
