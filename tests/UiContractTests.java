@@ -15,9 +15,8 @@ public final class UiContractTests {
         check(UiState.thinkMillis(99999) == 5000, "maximum thinking time");
         check(UiState.thinkMillis(750) == 750, "saved thinking time");
         check(UiState.thinkMillis(1200) == 1200, "fractional quick time");
-        check(UiState.elo(0) == 0 && UiState.elo(3190) == 0 && UiState.elo(3191) == 0, "maximum slider is unrestricted full strength");
-        check(UiState.eloLabel(0).equals("Full strength"), "full strength label");
-        check(UiState.eloLabel(2400).equals("2400 Elo (approx.)"), "Elo is approximate");
+        check(UciEngine.maximumStrengthCommand().equals("setoption name Skill Level value 20\nsetoption name UCI_LimitStrength value false"), "maximum strength locked for both engines");
+        check(UiState.VERSION.equals("3.0.0"), "corrected dual-engine build version");
         check(UiState.scanOverlayVisibility(false) == 0, "overlay stays visible while scanning");
         check(UiState.scanOverlayVisibility(true) == 8, "overlay hides only when stopped");
         check(UiState.targetMatches("com.android.chrome", false), "browser target allowed");

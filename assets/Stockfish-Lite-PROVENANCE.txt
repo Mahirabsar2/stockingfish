@@ -1,4 +1,4 @@
-Stockfish 19 Lite for Stockingfish
+Stockfish 19 Lite verifier for Stockingfish
 ================================
 
 Derived from Stockfish.js v19.0.1 by Nathan Rugg and the Stockfish developers:

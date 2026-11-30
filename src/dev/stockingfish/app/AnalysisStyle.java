@@ -44,13 +44,26 @@ final class AnalysisStyle {
         return Quality.EXCELLENT;
     }
 
+    /** Positive labels require a verified near-best candidate, never an unsearched guess. */
+    static Quality verified(ChessPosition pos, String move, String liteMove, String pv,
+                            int baselineWhiteCp, int candidateWhiteCp, Integer runnerWhiteCp, int depth) {
+        int sign = pos.whiteToMove ? 1 : -1;
+        int baseline = baselineWhiteCp * sign, candidate = candidateWhiteCp * sign;
+        int loss = Math.max(0, baseline - candidate);
+        if (loss >= 25) return played(false, baseline, loss, candidate);
+        if (book(pos, move)) return Quality.BOOK;
+        if (!move.equals(liteMove)) return Quality.EXCELLENT;
+        if (runnerWhiteCp == null) return Quality.BEST;
+        return recommendation(pos, move, pv, candidate, runnerWhiteCp * sign, depth);
+    }
+
     static Quality recommendation(ChessPosition pos, String move, String pv,
                                   int bestMoverCp, int runnerMoverCp, int depth) {
         if (book(pos, move)) return Quality.BOOK;
         // A conservative local sacrifice heuristic: only label a searched line, never
         // color a merely hanging piece "brilliant". The UI discloses this distinction.
         if (depth >= 12 && bestMoverCp >= 0 && bestMoverCp - runnerMoverCp >= 30
-                && searchedSacrifice(pos, pv)) return Quality.BRILLIANT;
+                && pv != null && pv.startsWith(move + " ") && searchedSacrifice(pos, pv)) return Quality.BRILLIANT;
         if (depth >= 10 && bestMoverCp - runnerMoverCp >= 120) return Quality.GREAT;
         return Quality.BEST;
     }

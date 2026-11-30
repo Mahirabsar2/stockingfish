@@ -1,0 +1,28 @@
+Full Stockfish 19 for Stockingfish
+================================
+
+Upstream: the official Stockfish 19 source distribution by the Stockfish developers.
+https://github.com/official-stockfish/Stockfish/tree/sf_19
+
+Complete corresponding source, authors and GPL license:
+vendor/stockfish/stockfish/src
+vendor/stockfish/stockfish/AUTHORS
+vendor/stockfish/stockfish/Copying.txt
+
+Android ARM64 build: tools/build-full-engine.sh (delegates to tools/build-engine.sh full).
+Native Android PIE, baseline ARMv8-A/NEON, embedded full NNUE, not the Lite configuration.
+Packaged as lib/arm64-v8a/libstockfish.so and executed from Android's native library directory.
+
+Exact embedded full network:
+nn-1a298aa575a0.nnue
+SHA256: 1a298aa575a085434d29027978dc36867fe9c5bcea9376654b7a8eba1e52dfc2
+
+Role: choose the recommended move at Skill Level 20, UCI_LimitStrength false.
+Stockfish 19 Lite separately evaluates that exact candidate before publication.
+Depth and time caps limit search; no fixed playing rating is claimed.
+No move is played automatically.
+
+Stockfish is free software under GNU GPL version 3 or later.
+The full license is included as Stockfish-COPYING.txt.
+Matching complete application/engine source is distributed with this release:
+https://github.com/Mahirabsar2/stockingfish/releases

@@ -1,8 +1,8 @@
 # Stockingfish
 
-Native, offline Android chess analysis for permitted bot/practice sessions. **3.0.0-preview.3** adds Stockfish 19 Lite, board-aligned neon square highlights, an evaluation bar, first-run guidance and five organized destinations including local Logs.
+Native, offline Android chess analysis for permitted bot/practice sessions. **3.0.0** restores the correct dual-engine setup: **Full Stockfish 19 chooses the move; Stockfish 19 Lite independently evaluates that exact candidate before publication.** Board-aligned neon highlights and the evaluation bar use the verified Lite result. Home, Setup, Engine, Guide and local Logs remain available.
 
-**Preview, not a validated universal recognizer.** Real-device installation, TalkBack/font-scale behavior and the complete Chess.com capture workflow have not been verified for this release. Recognition can abstain. Do not use assistance in games where it is prohibited. The app cannot verify opponent type.
+**Not a validated universal recognizer.** Real-device installation, TalkBack/font-scale behavior and the complete Chess.com capture workflow have not been verified for this build. Version 3.0.0 identifies the corrected build, not a claim that all device workflows are certified. Recognition can abstain. Do not use assistance in games where it is prohibited. The app cannot verify opponent type.
 
 ## Downloads
 
@@ -28,7 +28,8 @@ Install Java 21, aapt2, D8, apksigner, Python 3, curl and clang using the host's
 
 ```sh
 bash tools/test.sh
-bash tools/build-engine.sh
+bash tools/build-full-engine.sh
+bash tools/build-engine.sh lite
 UNSIGNED=1 bash tools/build.sh
 ```
 
@@ -40,11 +41,12 @@ Install Java21 and Android SDK platform35/build-tools with D8/aapt2/apksigner, p
 export ANDROID_HOME=/path/to/android-sdk
 export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/<installed-version>"
 bash tools/test.sh
-bash tools/build-engine.sh
+bash tools/build-full-engine.sh
+bash tools/build-engine.sh lite
 UNSIGNED=1 bash tools/build.sh
 ```
 
-`tools/fetch-deps.sh` retrieves the exact official ONNX Runtime 1.22.0 AAR and verifies its SHA256. Full corresponding Stockfish 19 Lite source and its exact NNUE are vendored under `vendor/stockfish-lite`; the older full engine source remains historical and is not packaged. No original APK, decompilation output or build output is required in Git. The source archive includes the required Lite NNUE. Build outputs are ignored.
+`tools/fetch-deps.sh` retrieves the exact official ONNX Runtime 1.22.0 AAR and verifies its SHA256. Complete Full Stockfish 19 source and its 98.5 MB full NNUE are under `vendor/stockfish/stockfish`; the independent Stockfish 19 Lite source/network are under `vendor/stockfish-lite`. Both engines are rebuilt and packaged, as `libstockfish.so` and `libstockfish-lite.so`. The complete corresponding sources, networks, authors and build scripts are included in the source ZIP. No original APK or decompilation output is required; build outputs are ignored.
 
 For a signed local build, provide the existing private release keystore and password file outside the checkout:
 
@@ -62,26 +64,29 @@ The GitHub Actions workflow signs with encrypted repository secrets before uploa
 ```sh
 bash tools/test.sh
 python3 tools/source-archive.py
-python3 tests/test_release.py build/stockingfish-3.0.0-preview.3-arm64.apk dist/stockingfish-3.0.0-preview.3-source.zip
+python3 tests/test_release.py build/stockingfish-3.0.0-arm64.apk dist/stockingfish-3.0.0-source.zip
 ```
 
 Core tests cover perft 20/400/8902, move history/FEN, confidence/stability, stale-session rejection and UCI score handling. UI-state tests cover consent/readiness, bounded settings and non-fabricated move/confidence labels. Theme calibration tests cover both orientations, ambiguity rejection and transformed positions. Structural tests verify manifest privacy, dependency sources and APK/source contents. The CI model test reads actual classic/blue fixtures; the real-theme test exercises locally downloaded Neo/Neon artwork. These are not a substitute for Android installation or live recognition tests. See [verification notes](docs/verification.md).
 
-The source exporter reads the committed Git tree, adds SOURCE_REVISION.txt, and refuses APKs, native binaries, private keys, dependency caches and runtime/build directories. Published source includes app code/resources, test code, model, complete Stockfish 19 Lite source and NNUE, vendored Fenshot and build instructions.
+The source exporter reads the committed Git tree, adds SOURCE_REVISION.txt, and refuses APKs, native binaries, private keys, dependency caches and runtime/build directories. Published source includes app code/resources, test code, model, complete Full Stockfish 19 and Lite sources and both NNUEs, vendored Fenshot and build instructions.
 
 ## Installation security
 
-This Preview is not Play-certified. A fresh signature does not guarantee Play Protect acceptance. **Do not disable Play Protect.** Review source and verify the published hashes and signing certificate before deciding to install. The new release identity might require installing beside, or replacing, an older unrelated build; never delete existing app data without understanding the effect.
+This build is not Play-certified. A fresh signature does not guarantee Play Protect acceptance. **Do not disable Play Protect.** Review source and verify the published hashes and signing certificate before deciding to install. The new release identity might require installing beside, or replacing, an older unrelated build; never delete existing app data without understanding the effect.
 
 ## License
 
 Application: GNU GPL v3 or later. Stockfish, Fenshot, ONNX Runtime and LLVM retain their respective notices. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and LICENSE.
 
-## 3.0.0 Preview 3 — move analysis and theme support
+## 3.0.0 — corrected dual-engine analysis and theme support
 
 - Android API 26+, ARM64. Application ID `dev.stockingfish.rebuild`.
 - Practice-only session gate. Capture stays in memory; local logs contain bounded move/error metadata. No network permission, saved screenshots, captured screen text, automatic moves or uploads.
-- Stockfish 19 Lite native C++ engine with bundled Lite NNUE. Full strength is the default; optional Elo limits are approximately 1320–3190, and think time is adjustable from 0.1–5 seconds. Elo is an approximate limiter, not a promise of playing strength.
+- Full Stockfish 19 with its full NNUE recommends at Skill Level 20, with UCI_LimitStrength false. Lite independently searches the same FEN at maximum strength. The Elo slider is removed; legacy Elo preferences have no effect. Time (0.1–5 seconds per search) and depth (4–20) remain adjustable. Search caps affect depth, not an Elo target. Full uses one principal line to avoid dividing its recommendation budget; Lite uses up to three lines for comparison.
+- Lite verifies Full's exact candidate from a complete same-depth MultiPV iteration, or searches that root move explicitly at the baseline depth. It never replaces the Full engine's move. Expect two searches, sometimes three; verification failures, stale results and uncertain boards publish no recommendation. UI health checks exercise both engines, not only Lite.
+- Best/Excellent/Great/Brilliant are disclosed local heuristics, not Chess.com grades. Positive special labels require verified near-best scores; Great requires a searched alternative gap and depth 10+, Brilliant requires depth 12+, a non-losing searched material sacrifice and an alternative gap. Without a same-depth runner, no gap is invented. Book requires one of the explicitly stored opening lines. Good and below use the brown palette.
+- Each result stores Full's move/score separately from Lite's candidate score/loss. White/Black perspective is converted once. The bar uses Lite's verified score. Observed moves not verified before play are logged without a fabricated grade.
 - Square highlights replace arrows: source square outline; destination square outline and translucent fill. Best/Excellent/Great/Brilliant and Book-or-lower colors are local analysis labels, not Chess.com Game Review grades. No draggable SF bubble. The floating highlight layer stays outside interaction; Pause, Learn theme and Stop live in the foreground notification.
 - Evaluation uses White's perspective. Main screen shows engine status, candidates and evaluation; Logs stores bounded local metadata only.
 - A fresh-start onboarding guide explains consent, controls, supported recognition and uncertainty.

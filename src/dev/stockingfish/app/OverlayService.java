@@ -42,7 +42,7 @@ public final class OverlayService extends Service {
     private MediaProjection projection;private MediaProjection.Callback projectionCallback;private VirtualDisplay display;private volatile ImageReader reader;
     private DisplayManager displays;private DisplayManager.DisplayListener displayListener;
     private WindowManager windows;private HighlightLayer highlights;private WindowManager.LayoutParams highlightLP;
-    private BoardRecognizer recognizer;private volatile UciEngine engine;
+    private BoardRecognizer recognizer;private volatile DualEngineAnalysis engine;
     private SharedPreferences prefs;private SharedPreferences.OnSharedPreferenceChangeListener prefListener;
     private volatile boolean takeFrame=false;private volatile long hiddenAfterNs=0;private volatile long epoch=0;
     private volatile boolean stopping=false,calibrationPrompt=false;private boolean hasConfirmed=false,target=true;
@@ -81,7 +81,7 @@ public final class OverlayService extends Service {
         try{session.practice=prefs.getBoolean("bot_mode",false);projection=((MediaProjectionManager)getSystemService(MEDIA_PROJECTION_SERVICE)).getMediaProjection(code,data);projectionCallback=new MediaProjection.Callback(){@Override public void onStop(){publicStatus="Screen share stopped by Android — tap Start and approve again";stopSelf();}@Override public void onCapturedContentResize(int w,int h){resizeCapture();}};projection.registerCallback(projectionCallback,main);
             captureThread=new HandlerThread("SF-screen");captureThread.start();captureHandler=new Handler(captureThread.getLooper());dimensions();reader=newReader(frameW,frameH);display=projection.createVirtualDisplay("StockingFish local",frameW,frameH,dpi,DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,reader.getSurface(),null,captureHandler);
             displayListener=new DisplayManager.DisplayListener(){public void onDisplayAdded(int id){}public void onDisplayRemoved(int id){}public void onDisplayChanged(int id){main.post(()->resizeCapture());}};displays.registerDisplayListener(displayListener,main);
-            running=true;lastCapture=SystemClock.elapsedRealtime();target=!ChessBotAccessibilityService.connected||ChessBotAccessibilityService.chessForeground;status="Looking for a standard Chess.com board";publicResult=null;SessionLog.add("INFO","Capture started; offline Stockfish 19 Lite");ensureOverlay();if(intent.getBooleanExtra("fresh_theme",false))startLearning(intent.getBooleanExtra("white_bottom",true));publish();main.post(tick);
+            running=true;lastCapture=SystemClock.elapsedRealtime();target=!ChessBotAccessibilityService.connected||ChessBotAccessibilityService.chessForeground;status="Looking for a standard Chess.com board";publicResult=null;SessionLog.add("INFO","Capture started; Full Stockfish 19 recommends, Stockfish 19 Lite verifies; both maximum strength");ensureOverlay();if(intent.getBooleanExtra("fresh_theme",false))startLearning(intent.getBooleanExtra("white_bottom",true));publish();main.post(tick);
         }catch(Exception e){Log.e("StockingFish","Capture start failed",e);publicStatus="Capture error: "+shortError(e);stopSelf();}
         // Android cannot legally reuse a projection token after process death. Require visible fresh consent.
         return START_NOT_STICKY;
@@ -91,7 +91,7 @@ public final class OverlayService extends Service {
     private Notification notification(){
         PendingIntent open=PendingIntent.getActivity(this,1,new Intent(this,MainActivity.class),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Builder(this,CHANNEL).setSmallIcon(dev.stockingfish.rebuild.R.drawable.ic_scan)
-                .setContentTitle(paused?"Stockingfish · paused":"Stockingfish · Stockfish 19 Lite")
+                .setContentTitle(paused?"Stockingfish · paused":"Stockingfish · Full + Lite")
                 .setContentText("Square highlights + evaluation · offline · practice only").setContentIntent(open)
                 .addAction(new Notification.Action.Builder(null,paused?"Resume":"Pause",command(3,PAUSE)).build())
                 .addAction(new Notification.Action.Builder(null,"Learn theme",command(4,LEARN)).build())
@@ -142,7 +142,7 @@ public final class OverlayService extends Service {
         if(!stability.accept(key,SystemClock.elapsedRealtime(),d.min>=.7f)){uncertain("Board settling — waiting for animation to finish");return;}
         GameTracker.State state=tracker.observeBoth(d.canonical,d.min,SystemClock.elapsedRealtime());if(!state.confirmed){uncertain(state.reason);return;}
         whiteBottom=state.whiteBottom;String next=state.position.fen();boolean changed=!fen.equals(next);if(changed){previousAnalysis=cache;observedMove=state.move;if(!observedMove.isEmpty())SessionLog.add("MOVE","Played "+observedMove); }boolean need=!hasConfirmed||changed;fen=next;hasConfirmed=true;status="Confirmed · "+(state.position.whiteToMove?"White":"Black")+" to move";
-        if(need){long token=session.confirm(fen);cancelEngine();if(cache!=null&&cache.fen.equals(fen)){engineStatus="Stockfish 19 Lite · cached current FEN";}else{cache=null;engineStatus="Stockfish 19 Lite · thinking";analyze(fen,token);}}
+        if(need){long token=session.confirm(fen);cancelEngine();if(cache!=null&&cache.verification!=null&&cache.fen.equals(fen)){engineStatus="Full Stockfish 19 + Lite · verified current FEN (cached)";}else{cache=null;engineStatus="Full Stockfish 19 · recommending; Lite verification pending";analyze(fen,token);}}
         publish();
     }
     private void learnTheme(){
@@ -168,22 +168,57 @@ public final class OverlayService extends Service {
         try{visionWorker.execute(()->{try{if(recognizer==null)recognizer=new BoardRecognizer(this);recognizer.beginLearning(whiteBottom);}catch(Exception error){main.post(()->uncertain("Theme learning unavailable: "+shortError(error)));}});}catch(RejectedExecutionException ignored){}
     }
     private void uncertain(String text){hasConfirmed=false;session.invalidate();cancelEngine();status=text;if(!text.equals(lastLoggedStatus)){SessionLog.add("SCAN",text);lastLoggedStatus=text;}publish();}
-    private void cancelEngine(){UciEngine u=engine;if(u!=null)u.cancel();}
-    private void analyze(String requested,long token){try{engineWorker.execute(()->{try{if(!session.canPublish(token,requested))return;if(engine==null)engine=new UciEngine(new File(getApplicationInfo().nativeLibraryDir,"libstockfish-lite.so").getAbsolutePath());UciEngine.Result result=engine.analyze(requested,UiState.depth(prefs.getInt("engine_depth",12)),UiState.thinkMillis(prefs.getInt("engine_time_ms",900)),prefs.getInt("engine_elo",0));main.post(()->{if(session.canPublish(token,requested)&&hasConfirmed&&requested.equals(fen)){cache=result;engineStatus=engine.identity+" · depth "+result.depth+" · ready";SessionLog.add("ANALYSIS",result.quality.label+" "+result.move+" | White "+(result.score==null?"unknown":result.score.label)+" | depth "+result.depth);logPlayed(result);publish();}});}catch(CancellationException ignored){}catch(Exception e){Log.e("StockingFish","UCI failed",e);SessionLog.add("ERROR","Engine: "+shortError(e));main.post(()->{if(session.canPublish(token,requested)){engineStatus="Engine error: "+shortError(e);publicStatus=engineStatus;publish();}});}});}catch(RejectedExecutionException ignored){}}
+    private void cancelEngine(){DualEngineAnalysis u=engine;if(u!=null)u.cancel();}
+    private void analyze(String requested,long token){
+        final int depth=UiState.depth(prefs.getInt("engine_depth",12));
+        final int millis=UiState.thinkMillis(prefs.getInt("engine_time_ms",900));
+        try{engineWorker.execute(()->{
+            try{
+                if(!session.canPublish(token,requested))return;
+                if(engine==null){
+                    File directory=new File(getApplicationInfo().nativeLibraryDir);
+                    engine=new DualEngineAnalysis(new UciEngine(directory,DualEngineAnalysis.Role.FULL_RECOMMENDER),
+                            new UciEngine(directory,DualEngineAnalysis.Role.LITE_VERIFIER));
+                }
+                final DualEngineAnalysis current=engine;
+                UciEngine.Result result=current.analyze(requested,depth,millis,role->main.post(()->{
+                    if(!session.canPublish(token,requested))return;
+                    engineStatus=role==DualEngineAnalysis.Role.FULL_RECOMMENDER
+                            ?"Full Stockfish 19 · recommending at maximum strength"
+                            :"Stockfish 19 Lite · verifying Full's move before publication";
+                    publish();
+                }));
+                main.post(()->{
+                    if(session.canPublish(token,requested)&&hasConfirmed&&requested.equals(fen)&&result.verification!=null){
+                        cache=result;engineStatus="Stockfish 19 d"+result.verification.fullDepth+" + Stockfish 19 Lite d"+result.depth+" · verified";
+                        SessionLog.add("ANALYSIS",current.identity(DualEngineAnalysis.Role.FULL_RECOMMENDER)+" recommends "+result.move
+                                +" | Full White "+result.recommendationScore.label+" | "+current.identity(DualEngineAnalysis.Role.LITE_VERIFIER)
+                                +" verified White "+result.score.label+" | "+result.quality.label+" (local estimate) | loss "+result.verification.lossCp
+                                +" cp | "+(result.verification.forced?"exact-root search":"same-depth MultiPV"));
+                        logPlayed(result);publish();
+                    }
+                });
+            }catch(CancellationException ignored){}
+            catch(Exception e){
+                Log.e("StockingFish","Dual-engine analysis failed",e);SessionLog.add("ERROR","Dual engines: "+shortError(e));
+                main.post(()->{if(session.canPublish(token,requested)){cache=null;engineStatus="Verification failed — no recommendation: "+shortError(e);publish();}});
+            }
+        });}catch(RejectedExecutionException ignored){}
+    }
     private void logPlayed(UciEngine.Result after){
         UciEngine.Result before=previousAnalysis;String played=observedMove;previousAnalysis=null;observedMove="";
         if(before==null||before.score==null||after.score==null||!UciEngine.validMove(played))return;
         try{ChessPosition p=ChessPosition.fromFen(before.fen);ChessPosition expected=null;for(ChessPosition.Move m:p.legalMoves())if(m.uci().equals(played))expected=p.apply(m);
             if(expected==null||!expected.fen().equals(after.fen))return;
-            int sign=p.whiteToMove?1:-1,loss=AnalysisStyle.loss(before.score.whiteCp,after.score.whiteCp,p.whiteToMove);
-            AnalysisStyle.Quality quality=AnalysisStyle.played(played.equals(before.move),before.score.whiteCp*sign,loss,after.score.whiteCp*sign);
-            SessionLog.add("MOVE",quality.label+" "+played+" | local estimate | loss "+loss+" cp");
+            if(played.equals(before.move)&&before.verification!=null)
+                SessionLog.add("MOVE",before.quality.label+" "+played+" | verified before play | local estimate | loss "+before.verification.lossCp+" cp");
+            else SessionLog.add("MOVE",played+" | not verified before play; no inferred grade");
         }catch(IllegalArgumentException ignored){}
     }
     private String shortError(Throwable e){String s=e.getMessage();if(s==null)s=e.getClass().getSimpleName();return s.length()>100?s.substring(0,100):s;}
     private void publish(){
         publicStatus=status+"\n"+engineStatus;
-        boolean show=allowed()&&hasConfirmed&&cache!=null&&cache.fen.equals(fen);
+        boolean show=allowed()&&hasConfirmed&&cache!=null&&cache.verification!=null&&cache.fen.equals(fen);
         publicResult=show?cache:null;publicConfidence=show?confidence:0;
         if(!running||stopping)return;
         ensureOverlay();

@@ -14,7 +14,8 @@ fi
 for tool in aapt2 javac jar d8 python3; do command -v "$tool" >/dev/null; done
 [ -f "$ANDROID_JAR" ] || { echo 'API 35 android.jar is required.' >&2; exit 1; }
 bash tools/fetch-deps.sh
-[ -f native/arm64-v8a/libstockfish-lite.so ] || bash tools/build-engine.sh
+[ -f native/arm64-v8a/libstockfish.so ] || bash tools/build-full-engine.sh
+[ -f native/arm64-v8a/libstockfish-lite.so ] || bash tools/build-engine.sh lite
 [ -f native/arm64-v8a/libc++_shared.so ] || { echo 'Missing engine C++ runtime.' >&2; exit 1; }
 mkdir -p build/classes build/gen build/dex
 # Separate build subdirectories avoid deleting unrelated files or any private material.
@@ -36,13 +37,14 @@ d8 --min-api 26 --lib "$ANDROID_JAR" --output build/dex \
 python3 - <<'PY'
 from pathlib import Path
 import shutil, struct, zipfile
-out = Path('build/stockingfish-3.0.0-preview.3-arm64-unsigned.apk')
+out = Path('build/stockingfish-3.0.0-arm64-unsigned.apk')
 shutil.copyfile('build/base.apk', out)
 # Append rather than re-zip aapt2 output: preserve its aligned resources.arsc.
 with zipfile.ZipFile(out, 'a', compression=zipfile.ZIP_DEFLATED, compresslevel=6) as z:
     for path in sorted(Path('build/dex').glob('classes*.dex')):
         z.write(path, path.name)
-    libraries = [Path('native/arm64-v8a/libstockfish-lite.so'), Path('native/arm64-v8a/libc++_shared.so'),
+    libraries = [Path('native/arm64-v8a/libstockfish.so'), Path('native/arm64-v8a/libstockfish-lite.so'),
+                 Path('native/arm64-v8a/libc++_shared.so'),
                  *sorted(Path('.deps/onnxruntime-1.22.0/jni/arm64-v8a').glob('*.so'))]
     for path in libraries:
         z.write(path, 'lib/arm64-v8a/' + path.name)
@@ -55,7 +57,7 @@ with zipfile.ZipFile(out) as z, out.open('rb') as raw:
     assert item.compress_type == zipfile.ZIP_STORED and offset % 4 == 0, 'resources.arsc alignment'
 print('PASS resources.arsc: stored and 4-byte aligned')
 PY
-UNSIGNED_APK=build/stockingfish-3.0.0-preview.3-arm64-unsigned.apk
+UNSIGNED_APK=build/stockingfish-3.0.0-arm64-unsigned.apk
 if [ "${UNSIGNED:-0}" = 1 ]; then
     printf 'Unsigned CI APK: %s/%s\n' "$ROOT" "$UNSIGNED_APK"
 else
@@ -63,7 +65,7 @@ else
     : "${KS_ALIAS:?Set KS_ALIAS}"
     : "${KS_PASS_FILE:?Set KS_PASS_FILE to its private password file}"
     command -v apksigner >/dev/null
-    OUT=build/stockingfish-3.0.0-preview.3-arm64.apk
+    OUT=build/stockingfish-3.0.0-arm64.apk
     # apksigner consumes password-file lines sequentially, even for the same file.
     # Read once into a child environment so the shared store/key password can be reused.
     KS_PASS=$(cat "$KS_PASS_FILE")

@@ -52,7 +52,6 @@ final class ControlPanel extends WebView {
         @JavascriptInterface public String state() {
             try {
                 return new JSONObject()
-                        .put("engine_elo", UiState.elo(prefs.getInt("engine_elo", 0)))
                         .put("engine_time_ms", UiState.thinkMillis(prefs.getInt("engine_time_ms", 900)))
                         .put("engine_depth", UiState.depth(prefs.getInt("engine_depth", 12)))
                         .put("board_theme", prefs.getInt("board_theme", 0))
@@ -62,8 +61,7 @@ final class ControlPanel extends WebView {
 
         @JavascriptInterface public void set(String key, int raw) {
             final int value;
-            if ("engine_elo".equals(key)) value = UiState.elo(raw);
-            else if ("engine_time_ms".equals(key)) value = UiState.thinkMillis(raw);
+            if ("engine_time_ms".equals(key)) value = UiState.thinkMillis(raw);
             else if ("engine_depth".equals(key)) value = UiState.depth(raw);
             else if ("board_theme".equals(key) || "reduce_motion".equals(key)) value = raw == 1 ? 1 : 0;
             else return;

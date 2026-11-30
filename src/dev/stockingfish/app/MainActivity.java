@@ -50,7 +50,7 @@ public final class MainActivity extends Activity {
     private ControlPanel engineControls;
     private Switch practice;
     private Button sessionAction, testAction;
-    private volatile UciEngine testEngine;
+    private volatile DualEngineAnalysis testEngine;
     private String testResult = "Run a separate engine check. This does not test screen recognition.";
     private int destination = 0;
     private boolean pendingCapture, testing;
@@ -135,7 +135,7 @@ public final class MainActivity extends Activity {
         brand.setCompoundDrawablesWithIntrinsicBounds(new UiKit.Icon(this, "knight", UiKit.SAGE), null, null, null);
         brand.setCompoundDrawablePadding(dp(9));
         row.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
-        row.addView(UiKit.tag(this, "Preview"));
+        row.addView(UiKit.tag(this, "3.0.0"));
         add(page, row, 0);
     }
 
@@ -166,7 +166,7 @@ public final class MainActivity extends Activity {
     }
 
     private void home() {
-        pageTitle("See the next move.", "Stockfish 19 Lite · offline practice analysis");
+        pageTitle("See the next move.", "Full Stockfish 19 recommends · Lite verifies before play");
         liveAnalysis();
 
         LinearLayout session = card(page, 22);
@@ -229,12 +229,12 @@ public final class MainActivity extends Activity {
     }
 
     private void engine() {
-        pageTitle("Set your tempo.\nChoose your strength.", "Stockfish 19 Lite · offline · full strength by default.");
+        pageTitle("Maximum strength.\nYour tempo.", "Full Stockfish 19 + Stockfish 19 Lite · offline.");
         engineControls = new ControlPanel(this, prefs);
-        LinearLayout.LayoutParams controlsLayout = new LinearLayout.LayoutParams(-1, dp(1240));
+        LinearLayout.LayoutParams controlsLayout = new LinearLayout.LayoutParams(-1, dp(1100));
         controlsLayout.topMargin = dp(12);
         page.addView(engineControls, controlsLayout);
-        note(page, "Read the score correctly", "Evaluation is always from White's perspective. A positive score favors White. A mate score is not a centipawn score. No score appears before a verified result.", UiKit.SAGE, 16);
+        note(page, "Read the score correctly", "Full Stockfish 19 chooses the move. Stockfish 19 Lite independently evaluates that exact move before it appears. Both run at maximum strength. The bar uses Lite's candidate score, always from White's perspective; positive favors White. Time and depth caps still limit search.", UiKit.SAGE, 16);
         LinearLayout check = card(page, 16);
         add(check, text("Engine health check", 20, UiKit.IVORY, UiKit.DISPLAY), 0);
         diagnostic = text(testResult, 14, UiKit.MUTED, UiKit.BODY);
@@ -265,10 +265,10 @@ public final class MainActivity extends Activity {
         add(palette, text("Local Stockfish-based estimates, not Chess.com Game Review grades. Great uses a large searched alternative gap; Brilliant uses a conservative searched sacrifice heuristic. Book covers a small named opening seed. No invented labels for unverified positions.", 12, UiKit.MUTED, UiKit.BODY), 14);
         action(page, "Replay onboarding", false, () -> onboarding(0), 16);
         note(page, "When a move disappears", "Animation, low confidence, a covered board or lost history hides the suggestion. Clear the board and wait. If history is lost, begin a new game; there is no manual position editor.", UiKit.WARNING, 16);
-        note(page, "Installation security", "This Preview is not Play-certified. A new signature does not guarantee that Play Protect accepts it. Do not disable Play Protect. Review the source and compare the published APK checksum and certificate fingerprint.", UiKit.WARNING, 16);
+        note(page, "Installation security", "This build is not Play-certified. A new signature does not guarantee that Play Protect accepts it. Do not disable Play Protect. Review the source and compare the published APK checksum and certificate fingerprint.", UiKit.WARNING, 16);
         LinearLayout about = card(page, 16);
         add(about, text("Built for local analysis", 23, UiKit.IVORY, UiKit.DISPLAY), 0);
-        add(about, text("Version " + UiState.VERSION + " · ARM64\nAndroid 8 or newer\nStockfish 19 Lite · ONNX Runtime · Fenshot", 14, UiKit.MUTED, UiKit.BODY), 12);
+        add(about, text("Version " + UiState.VERSION + " · ARM64\nAndroid 8 or newer\nFull Stockfish 19 + Stockfish 19 Lite\nONNX Runtime · Fenshot", 14, UiKit.MUTED, UiKit.BODY), 12);
         add(about, text("No Internet permission. No screenshots are saved. Accessibility is optional and never used to recognize pieces. Not affiliated with Chess.com or the Stockfish project.", 14, UiKit.MUTED, UiKit.BODY), 14);
         action(about, "View open-source licenses", false, this::licenses, 16);
         action(about, "Open source repository", false, () -> openSettings(new Intent(Intent.ACTION_VIEW,
@@ -279,7 +279,7 @@ public final class MainActivity extends Activity {
         LinearLayout card = card(page, 18);
         LinearLayout top = UiKit.row(this);
         top.addView(text("LIVE ANALYSIS", 11, UiKit.SAGE, UiKit.MONO), new LinearLayout.LayoutParams(0, -2, 1));
-        top.addView(UiKit.tag(this, "LOCAL · 19 LITE"));
+        top.addView(UiKit.tag(this, "FULL + LITE"));
         add(card, top, 0);
         liveMove = text("Waiting for a verified board", 24, UiKit.IVORY, UiKit.DISPLAY);
         liveMove.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -305,7 +305,7 @@ public final class MainActivity extends Activity {
         if (liveMove == null) return;
         UciEngine.Result result = OverlayService.publicResult;
         boolean active = OverlayService.running;
-        if (result == null || result.score == null) {
+        if (result == null || result.score == null || result.verification == null) {
             liveMove.setText(active ? "Waiting for a verified board" : "Waiting for a practice board");
             liveDetails.setText(active ? OverlayService.publicStatus.replace('\n', ' ')
                     : "No screen captured. Start a fresh, permitted Chess.com bot/practice game.");
@@ -315,12 +315,13 @@ public final class MainActivity extends Activity {
             return;
         }
         liveMove.setText(result.quality.label + "   " + UiState.moveLabel(result.move));
-        liveDetails.setText("Stockfish 19 Lite · depth " + result.depth + " · "
-                + Math.round(OverlayService.publicConfidence * 100) + "% recognition");
-        liveScore.setText("White " + result.score.label + "   ·   "
+        liveDetails.setText("Full Stockfish 19 d" + result.verification.fullDepth + " recommends · Stockfish 19 Lite d"
+                + result.depth + " verified · " + Math.round(OverlayService.publicConfidence * 100) + "% recognition"
+                + "\n" + result.quality.label + " · local estimate · loss " + result.verification.lossCp + " cp");
+        liveScore.setText("Lite verified · White " + result.score.label + "   ·   "
                 + (result.score.whiteCp > 0 ? "White advantage" : result.score.whiteCp < 0 ? "Black advantage" : "Balanced"));
         liveBar.setScore(result.score.whiteCp, true);
-        StringBuilder lines = new StringBuilder("MultiPV candidates");
+        StringBuilder lines = new StringBuilder("Full Stockfish 19 · White " + result.recommendationScore.label + "\nFull engine principal line");
         for (UciEngine.Info candidate : result.candidates) {
             if (candidate.rank > 3) continue;
             lines.append('\n').append(candidate.rank).append(". ").append(candidate.pv)
@@ -548,15 +549,21 @@ public final class MainActivity extends Activity {
     private void selfTest() {
         if (OverlayService.running) { toast("Stop capture before running the separate engine check."); return; }
         if (testing) return;
-        testing = true; testResult = "Checking Stockfish identity, NNUE and a legal UCI search…";
+        testing = true; testResult = "Checking both Stockfish identities, embedded networks and pre-play verification…";
         diagnostic.setText(testResult); testAction.setEnabled(false); testAction.setText("Checking engine…");
         selfTestWorker.execute(() -> {
             String result;
-            try (UciEngine engine = new UciEngine(new File(getApplicationInfo().nativeLibraryDir, "libstockfish-lite.so").getAbsolutePath())) {
+            File directory = new File(getApplicationInfo().nativeLibraryDir);
+            try (DualEngineAnalysis engine = new DualEngineAnalysis(
+                    new UciEngine(new File(directory, "libstockfish.so").getAbsolutePath(), "Stockfish 19"),
+                    new UciEngine(directory, DualEngineAnalysis.Role.LITE_VERIFIER))) {
                 testEngine = engine;
-                UciEngine.Result search = engine.analyze(ChessPosition.START_FEN, 6, 600);
-                result = "Engine check passed\n" + engine.identity + " · legal move " + search.move
-                        + " · White " + search.score.label + "\nFixed test position only. Screen recognition was not tested.";
+                UciEngine.Result search = engine.analyze(ChessPosition.START_FEN, 6, 1000);
+                if (search.verification == null) throw new IllegalStateException("Lite verification missing");
+                result = "Both engine checks passed\n" + engine.identity(DualEngineAnalysis.Role.FULL_RECOMMENDER)
+                        + " recommends " + search.move + " · White " + search.recommendationScore.label
+                        + "\n" + engine.identity(DualEngineAnalysis.Role.LITE_VERIFIER) + " verified White " + search.score.label
+                        + " · " + search.quality.label + " (local estimate)\nFixed test position only. Screen recognition was not tested.";
             } catch (Exception e) { result = "Engine check failed\n" + e.getClass().getSimpleName() + ": " + e.getMessage(); }
             finally { testEngine = null; }
             final String message = result;
@@ -571,7 +578,7 @@ public final class MainActivity extends Activity {
     private void licenses() {
         StringBuilder all = new StringBuilder("Stockingfish " + UiState.VERSION
                 + "\nApplication source: GNU GPL v3 or later. Third-party components retain their own licenses.\n\n");
-        for (String path : new String[] {"Stockfish-COPYING.txt", "Stockfish-AUTHORS.txt",
+        for (String path : new String[] {"Stockfish-COPYING.txt", "Stockfish-AUTHORS.txt", "Stockfish-Full-PROVENANCE.txt", "Stockfish-Lite-PROVENANCE.txt",
                 "models/FENSHOT-LICENSE.txt", "ONNXRuntime-LICENSE.txt"}) {
             try (InputStream input = getAssets().open(path); ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {
                 byte[] buffer = new byte[4096]; int read;
@@ -597,7 +604,7 @@ public final class MainActivity extends Activity {
     @Override protected void onDestroy() {
         if (engineControls != null) { engineControls.destroy(); engineControls = null; }
         main.removeCallbacksAndMessages(null);
-        UciEngine engine = testEngine; if (engine != null) engine.cancel();
+        DualEngineAnalysis engine = testEngine; if (engine != null) engine.cancel();
         selfTestWorker.shutdownNow(); super.onDestroy();
     }
 }

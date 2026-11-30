@@ -1,61 +1,20 @@
 # Verification record
 
-## 3.0.0-preview.3
+## 3.0.0 corrected dual-engine build
 
-- Resumed the uncommitted Preview 3 work after reading the requirements and delivery failures across the five prior Stockingfish chats. Independent delegates again failed with provider HTTP 403; no independent review is claimed.
-- Deterministic JVM suites: 35 core, 29 UI, 31 synthetic theme/grid and 39 analysis/highlight/log assertions. Ten Python source/release contracts. All pass locally.
-- Real native ARM64 Stockfish identifies as Stockfish 19 Lite, loads the embedded hash-verified Lite NNUE, returns legal moves for both sides through a persistent process, accepts 1320 Elo / 100 ms settings and returns to full strength. Four actual native searches pass.
-- Actual classic/blue PNGs through Java geometry/preprocessing and the ONNX model pass exact 64-square placements (minimum confidence 0.922/0.906).
-- Real Neo/Neon artwork, rendered on green/purple palettes in both orientations, passes eight supervised-calibration cases and exact 64-square placements after e2e4/e7e5/g1f3. Minimum confidence 0.827–1.000. This is artwork-composite testing, not screenshots from the user's phone.
-- The real-theme test first failed downloading the display name `neo`; the stored artwork identifier is `ejgfv`. Correcting the test then exposed a genuine geometry defect: the fast path stopped at y=130 instead of y=137. Wider coarse refinement followed by pixel refinement fixes the reproduced boundary error without weakening confidence or occupancy checks. The regression asserts boundary alignment and moved-piece positions.
-- Artwork downloads stay under ignored build/research only; proprietary piece images are not added to the APK or source ZIP. Both real-theme tests run in CI.
-- API 35 compilation, dex generation and stored/aligned resources.arsc passed before final signing. Final signature/ZIP checks and publication are gated by tools and CI, not asserted from these source notes.
-- Source highlight squares are outline-only; destination squares use a matching translucent fill. Palette mapping and orientation/fractional coordinate tests pass. Grades are local heuristics, not Chess.com Game Review.
-- The old SF bubble/panel is removed. A non-touchable highlight/evaluation layer and notification controls replace it. Highlights are briefly cleared for clean capture (80 ms minimum, 500 ms timeout); zero flashing is not claimed. The app cannot exclude its own overlay from whole-screen MediaProjection.
-- Logs persist at most 300 events / 48 KiB of move/error metadata privately on-device. No screen frames, screen text or uploads. Theme templates stay in memory only.
-- Native installation, actual overlay pixel alignment, highlight flicker, TalkBack, large-font behavior and full live Chess.com capture remain unverified because no privileged phone runner is connected. Do not treat fixture success as universal theme support or disable Play Protect.
+- Recovered the last eight Stockingfish chats. The prior 11.9 MB APK was rejected because it packaged Lite only. User confirmed maximum strength for both roles: Full recommends; Lite verifies the exact candidate before display. The user requested no subagents; this continuation uses direct review and verification only. No independent review is claimed.
+- The corrected build contract requires `libstockfish.so` (Full Stockfish 19, full NNUE) and `libstockfish-lite.so` (Stockfish 19 Lite, Lite NNUE). Both are native ARM64 PIEs. The source archive includes both corresponding source trees, both networks and provenance files; APKs include neither external NNUE asset because each network is embedded in its matching ELF.
+- Full runs Skill Level 20 with `UCI_LimitStrength false` and selects one principal line. Lite runs the same maximum-strength policy with MultiPV up to three. Legacy Elo preferences are ignored; time (0.1–5 seconds) and depth (4–20) caps remain.
+- Lite verifies Full's exact candidate from a complete same-depth MultiPV iteration or searches that root move explicitly at the baseline depth. It never replaces Full's move. Verification records Full score, Lite candidate score, mover-perspective loss, depths, Lite top move, and forced-root state. Failed, stale, canceled, mismatched or incomplete verification publishes no recommendation.
+- Grades are local heuristics, not Chess.com grades. Positive special labels require verified near-best scores. Great requires a same-depth runner, depth 10+ and a 120 cp gap. Brilliant additionally requires depth 12+, non-losing score, searched material sacrifice and a 30 cp gap. No same-depth runner means no invented gap. Book uses explicit stored opening lines. Observed moves not verified before play are logged without inferred grades.
+- On 2026-11-30, `bash tools/test.sh` passed 35 core, 28 UI, 31 theme/grid, 41 analysis/highlight/log, 29 dual-engine and 8 UCI transcript assertions (172 JVM assertions total), plus 11 Python source/release contract tests.
+- `EngineIntegrationTests` passed 14 assertions using the rebuilt Android Full and Lite executables: engine identities, embedded networks, exact-candidate dual verification, both sides, forced-root search, time cap, cancellation and recovery. The starting-position run returned Full's `e2e4` candidate, Full White +0.25, Lite White +0.25, Book (local estimate).
+- `node tests/js/recognition.cjs` passed both classic and blue exact-placement fixtures. `node tests/js/theme-recognition.cjs` passed all eight Neo/Neon artwork, green/purple palette and White/Black orientation combinations after three plies; minimum square confidence across these cases was 0.8268629.
+- Actual native integration must identify both engines, load both embedded hash-verified NNUEs, test Full recommendation plus Lite verification, both sides, exact-root search, time cap, cancellation and recovery. No Elo-limit test remains.
+- Actual classic/blue PNG and Neo/Neon fixture tests cover geometry and model behavior. They are artwork-composite tests, not screenshots from the user's phone.
+- API 35 compilation, dex generation, stored/aligned resources.arsc, APK signature, APK contents and source-only archive are gated by the final build and release checks.
+- Native installation, actual overlay pixel alignment, TalkBack, large-font behavior, full live Chess.com capture and Play Protect acceptance remain unverified. Do not disable Play Protect. No Rust rewrite is claimed.
 
+## GitHub delivery contract
 
-## Historical 3.0.0-preview.2 verification
-
-- JVM suite: 35 core assertions, 29 UI/control assertions, 31 theme/grid assertions. Nine source/release contract tests pass.
-- New calibration tests were first observed failing because `ThemeTemplates` was missing. They pass after implementation. A stronger blue texture fixture then reproduced a learning rejection; estimating texture noise from empty starting squares fixed it.
-- A grid-alignment regression first failed with a 3 px displaced crop. Boundary scoring now returns the actual square boundaries. Real PNG/model tests exposed one-cell-shifted candidates; candidate correction and geometry filtering removed the contested false reads.
-- Actual `chesscom-italian-white.png` and `pale-blue-tds-board.png` vendored PNGs pass exact 64-square expected placement using Java geometry/FrameTiles and the real ONNX model through its WASM backend at the app's 1000 px processing limit. Minimum per-square confidences were 0.922 and 0.906 on this run. This is not an Android JNI or live projection test.
-- The native Android APK compiles, resources are stored/aligned, and APK Signature Scheme v2/v3 verify using the existing release certificate. See release assets/checksums for the final build.
-- Browser DOM interactions verified Elo presets, 0.1 s/5 s quick selections, palette and reduced-motion controls. `browser_eval` was correctly blocked by the page's restrictive CSP. A visual screenshot was unavailable because Harness was not in the foreground; no visual or installed-WebView acceptance claim is made.
-- Capture no longer hides the panel to sample frames. Geometry remains available when piece classification abstains, so a covering panel can move clear before the next read. The reader can acquire queued buffers on a timer and reuse a static image for temporal stability instead of requiring changes in a static projection. These lifecycle paths are compiled and structurally checked, not exercised on an installed app.
-- Explicit calibration confirmation labels an untouched starting board and orientation. Samples stay in memory for the capture session. Unknown art/occlusion and legal-history ambiguity abstain. Synthetic tests are not proof that the exact neon artwork shown in chat works.
-- Independent review was attempted twice; both delegated requests were rejected with HTTP 403. Direct review and tests were used instead. No independent review approval is claimed.
-
-Final GitHub Actions result and hashes are recorded in the release. Real installation, full screen-share workflow, accessibility interaction, live rotation/cancellation, TalkBack/font-scale behavior, exact user-supplied neon artwork and Play Protect acceptance remain unverified. No Rust rewrite or universal detector compatibility is claimed.
-
-## Historical record: 3.0.0-preview.1
-
-## Executed on the Android build host
-
-- Java21, D8 9.2.4-dev, Android aapt2 and API35 android.jar execute successfully.
-- Existing core suite: PASS35 assertions; perft20/400/8902, legal move/FEN tracking, recognition confidence/stability, stale session rejection and White-perspective UCI score parsing.
-- New UI-state suite: PASS20 assertions. Tests were observed failing for the missing UiState class before implementation; readiness/consent, limits, move labels and confidence labels now pass.
-- Source release contract: PASS5 tests. Initial failures exposed missing version metadata and UI/build files before implementation; final resource/build/privacy/corresponding-source checks pass.
-- Full native Java activity/overlay compilation against API35 succeeds. aapt2 links resources and D8 generates executable dex.
-- Official ONNX Runtime Android1.22.0 AAR SHA256 verified as 04a4617a9c797cf49225595e45b5546081cb34c86ac817581141577d3b7dbfe2. Java and ARM64 JNI are from the same official artifact.
-- Unsigned APK built successfully; resources.arsc is stored and 4-byte aligned after dex/native additions.
-- Actual Android Stockfish engine executed from host exec-capable scratch. The UciEngine wrapper verified Stockfish19 identity, loaded embedded NNUE, performed two consecutive legal searches with one persistent process, and parsed scores for both sides. The fixed test position is not a recognized live game.
-- Release signing key generated privately outside the checkout. No key or password enters source, artifacts or CI.
-
-## GitHub build and final release checks
-
-The GitHub workflow rebuilds Stockfish from the vendored exact source and NNUE using an Android NDK, runs JVM/source and actual-model/artwork tests, compiles the Android app, signs with the existing encrypted repository secrets, checks APK/source ZIP contents and uploads two separate artifacts: signed APK only and source ZIP only. See the associated GitHub Actions run and release notes for the actual final run status, certificate fingerprint, final SHA256 values and download checks.
-
-The source ZIP is created from the committed Git tree and includes SOURCE_REVISION.txt. Tests reject APKs, keys, native binaries, bytecode, runtime files and dependency caches in that archive. The complete app, resources, model, engine source/NNUE and vendored Fenshot sources remain included.
-
-## Not executed; no claim made
-
-No privileged phone runner was connected. The rebuilt application has not been installed or launched on this device by the agent. Real Android UI screenshots, TalkBack navigation, large-font behavior, screen-capture permission cancellation/rotation under a live session, representative multi-theme recognition accuracy and a complete Chess.com bot-game workflow are unverified. Native controls and safe insets were implemented, but compilation/static tests do not prove these device behaviors.
-
-No Play certification or Play Protect acceptance is claimed. Do not disable Play Protect. Treat this as a development Preview, not a universally compatible or release-validated chess assistant.
-
-## Review availability
-
-Two independent read-only subagents were dispatched; the provider rejected both with HTTP403 client_not_allowed. Their audit/review results were unavailable. The implementation was reviewed directly and checked with compilation, deterministic tests and release validation. This is not an independent code-review approval.
+The GitHub workflow rebuilds Full Stockfish 19 and Stockfish 19 Lite from vendored exact sources and NNUEs using an Android NDK, runs JVM/source and actual-model/artwork tests, compiles the Android app, signs with encrypted repository secrets, checks APK/source ZIP contents and uploads exactly two artifacts: signed APK only and source ZIP only. The source exporter reads the committed Git tree and rejects APKs, keys, native binaries, bytecode, dependency caches and runtime/build directories.

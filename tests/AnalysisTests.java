@@ -46,6 +46,15 @@ public final class AnalysisTests {
         ChessPosition middle = CoreTests.play(ChessPosition.start(), "e2e4", "e7e5", "g1f3", "b8c6");
         check(AnalysisStyle.recommendation(middle, "f1c4", "f1c4 g8f6", 30, 15, 5)
                 == AnalysisStyle.Quality.BEST, "no speculative brilliant at shallow depth");
+        UciEngine.SearchOutput fullPv = new UciEngine.SearchOutput(1);
+        fullPv.add(UciEngine.parseInfo("info depth 2 multipv 1 score cp 18 pv e2e4", true));
+        UciEngine.Result fullResult = fullPv.finish(ChessPosition.START_FEN, "e2e4", null);
+        check(fullResult.candidates.size() == 1 && fullResult.move.equals("e2e4"), "single-PV full engine accepts exact score");
+        UciEngine.SearchOutput forcedPv = new UciEngine.SearchOutput(1);
+        forcedPv.add(UciEngine.parseInfo("info depth 2 multipv 1 score cp 18 pv e2e4", true));
+        forcedPv.add(UciEngine.parseInfo("info depth 3 multipv 1 score cp 25 pv e2e4", true));
+        UciEngine.Result forcedResult = forcedPv.finish(ChessPosition.START_FEN, "e2e4", "e2e4");
+        check(forcedResult.depth == 3 && forcedResult.score.whiteCp == 25, "forced single-root search exact result");
         check(UciEngine.parseInfo("info depth 12 multipv 2 score cp 43 nodes 100 pv d2d4 d7d5", true).rank == 2,
                 "MultiPV rank parsed");
         check(UciEngine.parseInfo("info depth 12 multipv 2 score cp 43 nodes 100 pv d2d4 d7d5", false).score.whiteCp == -43,
