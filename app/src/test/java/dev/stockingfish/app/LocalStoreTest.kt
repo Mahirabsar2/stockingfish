@@ -73,7 +73,7 @@ class LocalStoreTest {
     }
 
     @Test fun settingsMigrationDoesNotOverwriteNativeValues() = runBlocking {
-        val settings = SettingsStore(RuntimeEnvironment.getApplication())
+        val settings = SettingsStore(RuntimeEnvironment.getApplication(), test = true)
         settings.save(NativeSettings(liveMs = 1750, deepMs = 12000, hashMb = 64, threads = 1, theme = "AMOLED"))
         settings.migrate()
         val actual = settings.flow.first()

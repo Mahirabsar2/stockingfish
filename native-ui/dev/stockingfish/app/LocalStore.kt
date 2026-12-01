@@ -13,6 +13,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 private val Context.preferencesDataStore by preferencesDataStore(name = "stockingfish-settings-v4")
+private val Context.nativeTestPreferences by preferencesDataStore(name = "stockingfish-native-tests")
 
 @Entity(tableName = "games")
 data class GameEntity(@PrimaryKey(autoGenerate = true) val id: Long = 0, val pgn: String, val variant: String, val updatedAt: Long)
@@ -51,8 +52,8 @@ data class NativeSettings(
     val verbose: Boolean = false, val minimal: Boolean = false, val arrowWidth: Float = 4f,
     val reducedMotion: Boolean = false, val diagnostics: Boolean = true
 )
-class SettingsStore(private val context: Context) {
-    private val data get() = context.preferencesDataStore
+class SettingsStore(private val context: Context, test: Boolean = false) {
+    private val data get() = if(test) context.nativeTestPreferences else context.preferencesDataStore
     val flow: Flow<NativeSettings> = data.data.map { p ->
         NativeSettings(p[intPreferencesKey("move_finder_ms")] ?: 1000, p[intPreferencesKey("deep_analysis_ms")] ?: 5000,
             p[intPreferencesKey("threads")] ?: 2, p[intPreferencesKey("hash_mb")] ?: 256,
