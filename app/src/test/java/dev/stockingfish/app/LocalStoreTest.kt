@@ -82,6 +82,37 @@ class LocalStoreTest {
         assertEquals("AMOLED", actual.theme)
     }
 
+    @Test fun replacingReportForSamePlyDoesNotDuplicate() = runBlocking {
+        val id = db.dao().addGame(GameEntity(pgn=PgnGame.parse("1. e4 *").export(),variant="Standard",updatedAt=1))
+        db.dao().saveReport(AnalysisEntity(gameId=id,ply=0,reportJson="first"))
+        db.dao().saveReport(AnalysisEntity(gameId=id,ply=0,reportJson="replacement"))
+        assertEquals("replacement", db.dao().reports(id).single().reportJson)
+    }
+
+    @Test fun completeReportExportIncludesRequiredFields() {
+        val p = ChessPosition.start()
+        fun result(position: ChessPosition): UciEngine.Result {
+            val move=position.legalMoves().first().uci()
+            val score=UciEngine.Score(0,"+0.00")
+            val info=UciEngine.Info(1,20,28,100000L,200000L,500L,move,score,intArrayOf(100,800,100))
+            return UciEngine.Result(position.fen(),move,score,20,listOf(info),AnalysisStyle.Quality.BEST)
+        }
+        val before=result(p)
+        val after=result(p.apply(p.move(before.move)))
+        val report=DeepAnalysis.Report(0,p,before.move,before.move,"Not provided","Unknown","Unavailable",
+            before,after,after,DeepAnalysis.BEST,"Test reason","No established miss",true)
+        val json=JSONObject(report.data())
+        for(key in listOf("ply","moveNumber","player","rating","ratingSystem","timeControl","move","uci",
+            "bestSan","bestUci","evaluationBefore","evaluationAfter","evaluationBest","before","after","best","loss",
+            "classification","reason","missedOpportunity","continuation","response","model","uncertain","text"))
+            assertTrue("Missing $key",json.has(key))
+        for(key in listOf("statisticsBefore","statisticsAfter","statisticsBest")) {
+            val statistics=json.getJSONObject(key)
+            assertEquals(500L,statistics.getLong("thinkingTimeMs"))
+            assertEquals(200.0,statistics.getDouble("knps"),0.0)
+        }
+    }
+
     @Test fun nativeDefaultsUseRequestedBaseline() {
         assertEquals(1000, NativeSettings().liveMs)
         assertEquals(5000, NativeSettings().deepMs)

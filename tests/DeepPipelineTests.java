@@ -26,6 +26,9 @@ public final class DeepPipelineTests {
   check(report.epBefore==.5&&report.epAfter==.5&&report.epBest==.5&&report.loss==0,"same-perspective EP");
   check(report.stats.depth==24&&report.stats.nodes==100000,"measured analyst statistics retained");
   check(report.model.contains("approximation"),"honest EP approximation label");
+  Map<String,Object> stored=report.data();
+  for(String key:Arrays.asList("ply","moveNumber","player","rating","ratingSystem","timeControl","move","uci","bestSan","bestUci","evaluationBefore","evaluationAfter","evaluationBest","before","after","best","loss","classification","reason","missedOpportunity","continuation","response","model","uncertain","text","statisticsBefore","statisticsAfter","statisticsBest"))check(stored.containsKey(key),"stored report field "+key);
+  check(((Map<?,?>)stored.get("statisticsBefore")).get("knps").equals(200.0),"stored genuine kNPS");
   check(report.uncertain,"shallow or short search reports uncertainty");
   check(DeepAnalysis.ratingSystem("FIDE","").equals("FIDE"),"FIDE explicit provenance");
   check(DeepAnalysis.ratingSystem("","https://lichess.org.evil.test").equals("Unknown"),"no spoofed platform detection");

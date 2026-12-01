@@ -66,6 +66,26 @@ final class DeepAnalysis {
                     ?"Stockfish WDL EP; fallback logistic approximation; no exact Chess.com parity"
                     :"Rating-aware EP approximation (uncalibrated "+system+" scale); no exact Chess.com parity";
         }
+        /** Complete, versionable local report; all measurements come from the owned searches. */
+        Map<String,Object> data() {
+            Map<String,Object> row=new LinkedHashMap<>();
+            row.put("ply",ply);row.put("moveNumber",moveNumber);row.put("player",player);
+            row.put("rating",rating);row.put("ratingSystem",ratingSystem);row.put("timeControl",timeControl);
+            row.put("move",playedSan);row.put("uci",playedUci);row.put("bestSan",bestSan);row.put("bestUci",bestUci);
+            row.put("evaluationBefore",beforeScore);row.put("evaluationAfter",afterScore);row.put("evaluationBest",bestScore);
+            row.put("before",epBefore);row.put("after",epAfter);row.put("best",epBest);row.put("loss",loss);
+            row.put("classification",classification.label);row.put("reason",reason);row.put("missedOpportunity",missed);
+            row.put("continuation",continuation);row.put("response",response);row.put("model",model);row.put("uncertain",uncertain);
+            row.put("statisticsBefore",statisticsData(stats));row.put("statisticsAfter",statisticsData(afterStats));row.put("statisticsBest",statisticsData(bestStats));
+            row.put("text",text());return row;
+        }
+        private static Map<String,Object> statisticsData(UciEngine.Info info) {
+            Map<String,Object> data=new LinkedHashMap<>();
+            data.put("depth",info==null?null:info.depth);data.put("seldepth",info==null||info.seldepth<0?null:info.seldepth);
+            data.put("nodes",info==null||info.nodes<0?null:info.nodes);data.put("nps",info==null||info.nps<0?null:info.nps);
+            data.put("knps",info==null||info.nps<0?null:info.nps/1000.0);
+            data.put("thinkingTimeMs",info==null||info.millis<0?null:info.millis);data.put("pv",info==null?null:info.pv);return data;
+        }
         String text() {
             return "Move number: "+moveNumber+"\nPlayer: "+player+"\nPlayer rating: "+rating+"\nRating system: "+ratingSystem
                     +"\nTime control: "+timeControl+"\nPlayed move: "+playedSan+" ("+playedUci+")\nEngine's best move: "+bestSan+" ("+bestUci+")"
