@@ -44,7 +44,9 @@ jobs:
       - name: Rebuild identical FULL engine and JNI process transport
         run: bash tools/build-400.sh
       - name: Compile native Compose release
-        run: gradle --no-daemon :app:assembleRelease :app:testDebugUnitTest --stacktrace
+        run: |
+          gradle --no-daemon :app:assembleRelease --stacktrace
+          gradle --no-daemon :app:testDebugUnitTest --stacktrace
       - name: Show executed unit-test diagnostics on failure
         if: failure()
         run: find app/build/test-results -name '*.xml' -type f -exec cat {} \; || true
