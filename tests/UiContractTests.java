@@ -16,7 +16,7 @@ public final class UiContractTests {
         check(UiState.thinkMillis(750) == 750, "saved thinking time");
         check(UiState.thinkMillis(1200) == 1200, "fractional quick time");
         check(UciEngine.maximumStrengthCommand().equals("setoption name Skill Level value 20\nsetoption name UCI_LimitStrength value false"), "maximum strength locked for both engines");
-        check(UiState.VERSION.equals("3.1.0"), "live tracking redesign version");
+        check(UiState.VERSION.equals("3.2.0"), "classification and recognition resilience version");
         check(UiState.scanOverlayVisibility(false) == 0, "overlay stays visible while scanning");
         check(UiState.scanOverlayVisibility(true) == 8, "overlay hides only when stopped");
         check(UiState.targetMatches("com.android.chrome", false), "browser target allowed");
@@ -36,6 +36,8 @@ public final class UiContractTests {
         check(UiState.confidenceLabel(Float.NaN).equals("Not confirmed"), "NaN confidence");
         check(UiState.confidenceLabel(.945f).equals("95% recognition"), "rounded confidence");
         check(UiState.confidenceLabel(2f).equals("100% recognition"), "clamped confidence");
+        check(UiState.gradeLegend(AnalysisStyle.Quality.BRILLIANT).equals("Brilliant · #25C3A3"), "indicator uses exact grade color");
+        check(UiState.gradeLegend(AnalysisStyle.Quality.GREAT).equals("Great · #749ABF"), "guide displays exact steel blue");
         System.out.println("PASS " + count + " UI contract assertions");
     }
 }

@@ -71,7 +71,15 @@ public final class ThemeTemplatesTests {
             char[] expected=move(move(move(ChessPosition.start(),"e2e4"),"e7e5"),"g1f3").board();
             if(!white){char[] copy=expected.clone();for(int i=0;i<64;i++)expected[i]=copy[63-i];}
             if(read==null||!Arrays.equals(read.board,expected))throw new AssertionError("Real artwork moved board mismatch; box "+found.key()+"; read "+(read==null?"abstained":GameTracker.toPlacement(read.board)));
-            System.out.println("PASS real artwork, geometry "+found.key()+", 64 exact squares after three plies, minimum "+read.minimum);
+            for (int delta : new int[]{-2,-1,1,2}) {
+                int size=Math.min(width-found.x,found.size+delta);
+                BoardGeometry.Box jitter=new BoardGeometry.Box(found.x,found.y,size,1);
+                BoardGeometry.Box stable=BoardGeometry.stabilize(moved,width,height,found,jitter);
+                ThemeTemplates.Read recovered=learned.classify(moved,width,height,stable);
+                if(recovered==null||!Arrays.equals(recovered.board,expected))
+                    throw new AssertionError("Crop jitter must not kill learned recognition: "+delta+" "+stable.key());
+            }
+            System.out.println("PASS real artwork, geometry "+found.key()+", 64 exact squares after three plies and four crop-jitter cases, minimum "+read.minimum);
             return;
         }
         BoardGeometry.Box box = new BoardGeometry.Box(0, 0, SIZE, 1);
@@ -120,6 +128,22 @@ public final class ThemeTemplatesTests {
         try { ThemeTemplates.learn(empty, SIZE, SIZE, box, true); }
         catch (IllegalArgumentException expected) { rejected = true; }
         check(rejected, "blank board cannot become a learned start");
+        byte[][] silhouettes=PieceSilhouette.extract(board(ChessPosition.start().board(),true,false,0),SIZE,SIZE,box,ChessPosition.start().board());
+        check(silhouettes[12]!=null && silhouettes[28]==null, "only observed piece squares have silhouette masks");
+        int ink=0; for(byte pixel:silhouettes[12])if(pixel!=0)ink++;
+        check(ink>100 && ink<PieceSilhouette.SIDE*PieceSilhouette.SIDE*.7, "piece silhouette is not a square filler");
+        int[] textured = board(ChessPosition.start().board(), true, true, 0);
+        byte[][] texturedMasks = PieceSilhouette.extract(textured, SIZE, SIZE, box, ChessPosition.start().board());
+        check(texturedMasks[11] != null, "colored pieces on textured aqua board retain a silhouette");
+        int falseTexture = 0;
+        // These left-edge pixels contain only the blue square's diagonal texture, never a pawn.
+        byte[] pawnMask = texturedMasks[11];
+        for (int y = 10; y < 72; y++) for (int x = 8; x < 16; x++)
+            if (pawnMask[y * PieceSilhouette.SIDE + x] != 0) falseTexture++;
+        check(falseTexture == 0, "textured blue square must not be recolored as part of a pink piece: " + falseTexture);
+        ThemeTemplates learnedMask=ThemeTemplates.learn(board(ChessPosition.start().board(),true,false,0),SIZE,SIZE,box,true);
+        ThemeTemplates.Read partiallyHidden=learnedMask.classify(board(ChessPosition.start().board(),true,false,0),SIZE,SIZE,box,12);
+        check(partiallyHidden!=null&&partiallyHidden.board[12]=='?', "opaque piece pixels explicitly unknown, never historical pixels");
         System.out.println("PASS " + count + " theme calibration assertions");
     }
 }

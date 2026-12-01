@@ -215,6 +215,8 @@ public final class MainActivity extends Activity {
         section(overlay, "01", "Display over other apps");
         overlayState = text("", 13, UiKit.SAGE, UiKit.MEDIUM); add(overlay, overlayState, 10);
         add(overlay, text("Places precise source/destination square highlights and an evaluation bar above your practice board. No floating SF bubble. The analysis layer does not intercept touches.", 14, UiKit.MUTED, UiKit.BODY), 10);
+        Switch exact = new Switch(this); exact.setText("Exact solid piece colors (optional accessibility overlay)"); exact.setChecked(prefs.getBoolean("exact_colors",false)); exact.setOnCheckedChangeListener((button,on)->prefs.edit().putBoolean("exact_colors",on).apply()); add(overlay, exact, 10);
+        add(overlay, text("Ordinary overlays stay below Android's touch-through opacity limit. Exact mode uses the optional package-name-only accessibility service; it does not read screen content, take screenshots or perform gestures.", 12, UiKit.WARNING, UiKit.BODY), 8);
         action(overlay, "Manage overlay permission", false, () -> openSettings(
                 new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))), 16);
 
@@ -260,13 +262,12 @@ public final class MainActivity extends Activity {
         guideStep(first, "4", "Stop when you are finished", "Use Stop in Home, the session notification, or Android's screen-share control. New approval is required next time.");
         LinearLayout overlay = card(page, 16);
         add(overlay, text("Precise squares. No SF bubble.", 23, UiKit.IVORY, UiKit.DISPLAY), 0);
-        add(overlay, text("The piece's source square has a neon outline only. The destination has the same outline plus a transparent fill. The black/white bar is outside the board, vertical when a side margin fits or horizontal below it. Source and destination map to the detected grid in either orientation. Controls are in the notification, not on your board.", 14, UiKit.MUTED, UiKit.BODY), 12);
-        note(page, "Classic and neon piece themes", "Green/blue/purple are board colors, not piece identities. Chess.com lets you mix boards, piece sets and temporary event art. Use Learn a fresh board theme on Home or Learn theme in the notification, then confirm the untouched standard start and bottom side. Two still frames train this session only. Relearn after changing art. 3D/perspective boards and arbitrary midgame starts are unsupported.", UiKit.SAGE, 16);
+        add(overlay, text("The recommended piece uses its move-classification color, traced from the observed artwork. Its source square has an outline but no filler. Only the destination has 30% fill, with the same color border and outer glow. Ordinary Android overlays have reduced opacity; Setup offers optional exact solid colors. The evaluation bar stays outside the board. Controls are in the notification, not on your board.", 14, UiKit.MUTED, UiKit.BODY), 12);
+        note(page, "Classic and Deep Sea themes", "Use Learn a fresh board theme on Home or Learn theme in the notification before the first move. This learns Classic's white/black pieces or Deep Sea's pink/navy marine pieces from the current green/ivory or textured aqua/cream board. Confirm the untouched standard start and bottom side. Two still frames train this session only. Relearn after changing art; recognition can abstain if shapes remain ambiguous. Board colors never determine piece identities. 3D/perspective boards and arbitrary midgame starts are unsupported.", UiKit.SAGE, 16);
         LinearLayout palette = card(page, 16);
         add(palette, text("Your move-color legend", 23, UiKit.IVORY, UiKit.DISPLAY), 0);
-        for (AnalysisStyle.Quality quality : new AnalysisStyle.Quality[]{AnalysisStyle.Quality.EXCELLENT, AnalysisStyle.Quality.BEST, AnalysisStyle.Quality.GREAT, AnalysisStyle.Quality.BRILLIANT, AnalysisStyle.Quality.BOOK}) {
-            add(palette, text(quality == AnalysisStyle.Quality.BOOK ? "Book / good / inaccuracy / mistake / miss / blunder · brown" : quality.label, 14, quality.color, UiKit.MEDIUM), 12);
-        }
+        for (AnalysisStyle.Quality quality : AnalysisStyle.Quality.values())
+            add(palette, text(UiState.gradeLegend(quality), 14, quality.color, UiKit.MEDIUM), 8);
         add(palette, text("Local Stockfish-based estimates, not Chess.com Game Review grades. Great uses a large searched alternative gap; Brilliant uses a conservative searched sacrifice heuristic. Book covers a small named opening seed. No invented labels for unverified positions.", 12, UiKit.MUTED, UiKit.BODY), 14);
         action(page, "Replay onboarding", false, () -> onboarding(0), 16);
         note(page, "If the board becomes uncertain", "The scan keeps running. One bad frame has a short grace period; a changed board immediately removes the previous move. A last-verified bar can remain for up to 10 seconds, labelled LAST. Keep the board clear to recover. Up to four missed legal plies can be recovered only when the resulting state is unique; otherwise start a fresh game.", UiKit.WARNING, 16);
@@ -341,7 +342,7 @@ public final class MainActivity extends Activity {
         if (isFinishing() || isDestroyed()) return;
         String message = "1  Use only a bot or practice game where assistance is allowed.\n\n"
                 + "2  Allow display over other apps, then approve Android screen sharing. Captures are never saved or uploaded; bounded move/error logs stay on-device.\n\n"
-                + "3  Start from a fresh standard board. For custom, neon or purple-board pieces, tap Learn a fresh board theme before any move and select which side is at the bottom.\n\n"
+                + "3  Start from a fresh standard board. For Classic, Deep Sea or other custom artwork, tap Learn a fresh board theme before any move and select which side is at the bottom.\n\n"
                 + "Source squares are outlines; destination squares get the translucent fill. No SF bubble or arrows. Pause and Stop in the capture notification.";
         new AlertDialog.Builder(this).setTitle("Welcome to Stockingfish")
                 .setMessage(message)

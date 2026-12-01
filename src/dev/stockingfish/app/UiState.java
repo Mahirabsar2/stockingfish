@@ -2,12 +2,14 @@ package dev.stockingfish.app;
 
 /** Pure presentation rules shared by the activity, overlay and JVM tests. */
 final class UiState {
-    static final String VERSION = "3.1.0";
+    static final String VERSION = "3.2.0";
     private UiState() { }
 
     static int depth(int value) { return Math.max(4, Math.min(20, value)); }
     static int thinkMillis(int value) { return Math.max(100, Math.min(5000, value)); }
     static int scanOverlayVisibility(boolean stopped) { return stopped ? 8 : 0; }
+    static String gradeLegend(AnalysisStyle.Quality quality){return quality.label+" · #"+String.format(java.util.Locale.ROOT,"%06X",quality.color&0xffffff);}
+
     static boolean targetMatches(String pkg, boolean appOnly) {
         if ("com.chess".equals(pkg) || "com.chess.android".equals(pkg)) return true;
         return !appOnly && ("com.android.chrome".equals(pkg) || "org.mozilla.firefox".equals(pkg)

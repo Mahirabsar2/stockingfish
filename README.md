@@ -1,8 +1,8 @@
 # Stockingfish
 
-Native, offline Android chess analysis for permitted bot/practice sessions. **3.1.0** adds event-driven latest-frame tracking, bounded legal recovery after missed moves, persistent thicker square-aligned highlights, and a redesigned session-first interface. **Full Stockfish 19 chooses the move; Stockfish 19 Lite independently evaluates that exact candidate before publication.** Both engines remain at maximum strength. Home, Setup, Engine, Guide and local Logs remain available.
+Native, offline Android chess analysis for permitted bot/practice sessions. **3.2.0** adds the requested ten-color classification palette, proportional neon borders and destination-only fill, observed-piece recoloring, crop-jitter resilience, and a fix for Android incorrectly treating a hidden activity as low memory. It retains event-driven latest-frame tracking, bounded legal recovery, persistent square-aligned highlights, and the session-first interface. **Full Stockfish 19 chooses the move; Stockfish 19 Lite independently evaluates that exact candidate before publication.** Both engines remain at maximum strength. Home, Setup, Engine, Guide and local Logs remain available.
 
-**Not a validated universal recognizer.** Real-device installation, TalkBack/font-scale behavior and the complete Chess.com capture workflow have not been verified for this build. Version 3.1.0 identifies this release, not a claim that all device workflows are certified. Recognition can abstain. Do not use assistance in games where it is prohibited. The app cannot verify opponent type.
+**Not a validated universal recognizer.** Real-device installation, TalkBack/font-scale behavior and the complete Chess.com capture workflow have not been verified for this build. Version 3.2.0 identifies this release, not a claim that all device workflows are certified. Recognition can abstain. Do not use assistance in games where it is prohibited. The app cannot verify opponent type.
 
 ## Downloads
 
@@ -13,7 +13,7 @@ GitHub Actions signs the release APK using encrypted repository secrets. Each su
 ## First session
 
 1. Enable Practice mode. Use only a permitted new standard Chess.com bot/practice game.
-2. In Setup, allow display over other apps. Notifications and package-name-only app-switch detection have separate controls; accessibility is optional and not used to recognize pieces.
+2. In Setup, allow display over other apps. Notifications and package-name-only app-switch detection have separate controls. Accessibility is optional and not used to recognize pieces. Exact solid piece colors also have an opt-in accessibility-overlay setting; ordinary Android overlays are limited to 79% window opacity.
 3. Start screen scan in Home, read the disclosure, and approve Android screen sharing. For theme learning, scan an untouched starting board before moves.
 4. For custom pieces, use **Learn a fresh board theme** in Home/Setup before capture or **Learn theme** in the notification. Confirm the untouched starting position and bottom side. Source squares receive outlines; destinations receive translucent fills. No SF bubble remains.
 5. Stop through Home, the foreground notification, or Android's screen-share control. New approval is required for every subsequent session.
@@ -64,7 +64,7 @@ The GitHub Actions workflow signs with encrypted repository secrets before uploa
 ```sh
 bash tools/test.sh
 python3 tools/source-archive.py
-python3 tests/test_release.py build/stockingfish-3.1.0-arm64.apk dist/stockingfish-3.1.0-source.zip
+python3 tests/test_release.py build/stockingfish-3.2.0-arm64.apk dist/stockingfish-3.2.0-source.zip
 ```
 
 Core tests cover perft 20/400/8902, move history/FEN, confidence/stability, stale-session rejection and UCI score handling. UI-state tests cover consent/readiness, bounded settings and non-fabricated move/confidence labels. Theme calibration tests cover both orientations, ambiguity rejection and transformed positions. Structural tests verify manifest privacy, dependency sources and APK/source contents. The CI model test reads actual classic/blue fixtures; the real-theme test exercises locally downloaded Neo/Neon artwork. These are not a substitute for Android installation or live recognition tests. See [verification notes](docs/verification.md).
@@ -95,7 +95,9 @@ Application: GNU GPL v3 or later. Stockfish, Fenshot, ONNX Runtime and LLVM reta
 
 Automatic CNN recognition remains the default for supported pieces. Explicitly supervised session calibration supports green/purple boards with the actual Chess.com **Neo** (`ejgfv`) and **Neon** artwork. Start an untouched standard bot/practice board before any moves; use the notification's **Learn theme**, confirm the starting position, select the bottom side, keep the board still and unobstructed until learning finishes. Templates stay in memory only; relearn for every screen-share session or artwork change. Uncertain positions, ambiguous reads, overlays covering squares and illegal continuations pause recommendations. Calibration does not infer midgame history.
 
-The workflow tests all 12 actual Neo/Neon pieces on green/purple palettes, both board orientations, and a three-ply position. It does not redistribute Chess.com images. This offline fixture is not a complete physical Chess.com/device test. Android can revoke screen sharing or stop the service, so persistence is subject to Android.
+Classic (green/ivory with white/black pieces) and Deep Sea (textured aqua/cream with pink/navy pieces) use the same session-learning path. Before the first move, use Learn a fresh board theme and choose the bottom side. Relearn after switching themes; samples are not carried across artwork or screen-share sessions. The app does not identify a piece from its color alone, and it does not replace the selected website artwork.
+
+The workflow tests all 12 actual Classic/Neo/Neon pieces on green/purple palettes and a synthetic textured aqua palette, both board orientations, and a three-ply position, including crop jitter and persistent-overlay reconstruction. A regression prevents repeating blue-square texture from being recolored as part of a pink piece. These fixtures do not establish byte-exact compatibility with the user's Deep Sea tiles; those image files were not available to the test runner. Research artwork is not redistributed. This offline fixture is not a complete physical Chess.com/device test. Android can revoke screen sharing or stop the service, so persistence is subject to Android.
 
 ### Live tracking and stable rendering
 
@@ -103,6 +105,6 @@ The capture listener continuously drains `ImageReader` and keeps only the latest
 
 Transient uncertainty preserves legal history. Current move guidance expires after 1.2 seconds without confirmation, or immediately when a changed placement is observed. A previous evaluation is explicitly labelled and expires after 10 seconds without a confirmed board. Reacquisition continues; an uncertain frame does not stop the service. Recovery can reconcile up to four missed plies from a known position only when the legal state is unique and the bounded search completes. Unknown midgame history still requires a fresh standard game.
 
-Capture and highlights use physical-pixel coordinates, source-resolution grid refinement, an explicit window origin and thicker high-contrast outlines. Actual hardware compositor behavior, full-game endurance, rotation and pixel alignment still require device testing.
+Capture and highlights use physical-pixel coordinates, one stabilized source-resolution grid and an explicit window origin. At the 192px reference cell size, classification borders are 3px, with 12px primary and 22px/45% secondary outer glows; destination fill is 30%. Dimensions scale with the detected cell size. Source-piece pixels use the exact classification RGB, not a square-wide tint. Ordinary Android overlays reduce the whole window to 79% opacity; opt-in exact mode uses an accessibility-owned trusted overlay. No accessibility settings are enabled automatically. An opaque captured source square is explicitly unknown and can be resolved only against a unique legal continuation of confirmed history, never by copying old screenshot pixels. Actual hardware compositor behavior, full-game endurance, rotation and pixel alignment still require device testing.
 
 See [verification notes](docs/verification.md).

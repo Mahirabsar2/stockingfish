@@ -3,15 +3,20 @@ package dev.stockingfish.app;
 /** Screen-coordinate and local grading rules. Grades are not Chess.com Game Review. */
 final class AnalysisStyle {
     enum Quality {
-        BRILLIANT("Brilliant", 0xff00e5ff), GREAT("Great", 0xff9bcbd0),
-        BEST("Best", 0xff59c969), EXCELLENT("Excellent", 0xffb6ff32),
-        BOOK("Book", 0xffc28b50), GOOD("Good", 0xffc28b50),
-        INACCURACY("Inaccuracy", 0xffc28b50), MISTAKE("Mistake", 0xffc28b50),
-        MISS("Miss", 0xffc28b50), BLUNDER("Blunder", 0xffc28b50);
+        BRILLIANT("Brilliant", 0xff25c3a3), GREAT("Great", 0xff749abf),
+        BEST("Best", 0xff81b44a), EXCELLENT("Excellent", 0xff80b64b),
+        BOOK("Book", 0xffd4a37d), GOOD("Good", 0xff95b775),
+        INACCURACY("Inaccuracy", 0xfff8c530), MISTAKE("Mistake", 0xffffa558),
+        MISS("Miss", 0xfffe786a), BLUNDER("Blunder", 0xfffb412e);
         final String label;
         final int color;
         Quality(String label, int color) { this.label = label; this.color = color; }
     }
+
+    static float referenceScale(float cell) { return cell / 192f; }
+    static float borderWidth(float cell) { return ClassificationRaster.stroke(cell); }
+    static float primaryGlow(float cell) { return ClassificationRaster.primaryBlur(cell); }
+    static float secondaryGlow(float cell) { return ClassificationRaster.secondaryBlur(cell); }
 
     static float[] square(float left, float top, float size, int square, boolean whiteBottom) {
         if (!Float.isFinite(left) || !Float.isFinite(top) || !Float.isFinite(size)

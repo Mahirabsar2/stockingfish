@@ -46,6 +46,11 @@ public final class OverlayService extends Service {
     private DisplayManager.DisplayListener displayListener;
     private WindowManager windows;
     private HighlightLayer highlights;
+    private WindowManager overlayWindows;
+    private Context overlayOwner;
+    private byte[][] pieceMasks;
+    private char[] maskPlacement;
+    private boolean trustedOverlay;
     private WindowManager.LayoutParams highlightLP;
     private volatile OverlayCompositor.Stamp[] paintHistory=new OverlayCompositor.Stamp[0];
     private BoardRecognizer recognizer;
@@ -184,7 +189,7 @@ public final class OverlayService extends Service {
                 if(old!=null){old.setOnImageAvailableListener(null,null);old.close();}
             }catch(Exception error){main.post(()->{publicStatus="Rotation capture failed — restart screen share";stopSelf();});}
         });
-        if(highlights!=null){highlightLP.width=screenW;highlightLP.height=screenH;windows.updateViewLayout(highlights,highlightLP);highlights.configure(screenW,screenH);}
+        if(highlights!=null){highlightLP.width=screenW;highlightLP.height=screenH;overlayWindows.updateViewLayout(highlights,highlightLP);highlights.configure(screenW,screenH);}
     }
     @Override public void onConfigurationChanged(Configuration config){super.onConfigurationChanged(config);resizeCapture();}
     private void onFrame(ImageReader source){
@@ -224,13 +229,22 @@ public final class OverlayService extends Service {
                 Bitmap shot=null;
                 try{
                     android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+                    OverlayCompositor.Stamp stamp=OverlayCompositor.matched(current,w,h,paints);
+                    RectF hidden=null;
+                    if(stamp!=null&&stamp.hiddenSquare!=null){float[] b=stamp.hiddenSquare;hidden=new RectF(b[0],b[1],b[2],b[3]);}
                     OverlayCompositor.restore(current,w,h,paints);
                     shot=Bitmap.createBitmap(current,w,h,Bitmap.Config.ARGB_8888);
                     if(recognizer==null)recognizer=new BoardRecognizer(this);
-                    reads=recognizer.detect(shot,null);geometry=recognizer.lastGeometry;detail=recognizer.diagnostic;
+                    reads=recognizer.detect(shot,null,hidden);geometry=recognizer.lastGeometry;detail=recognizer.diagnostic;
                     if(reads!=null&&!reads.isEmpty()){
                         BoardRecognizer.Detection read=reads.get(0);
-                        if(stability.accept(GameTracker.toPlacement(read.canonical),SystemClock.elapsedRealtime(),read.min>=.7f))
+                        GameTracker.State preview=activeTracker.previewBoth(read.canonical,read.min);
+                        if(preview.confirmed){
+                            read.resolvedCanonical=preview.position.board();
+                            if(!preview.whiteBottom){char[] rotated=read.resolvedCanonical.clone();for(int i=0;i<64;i++)read.resolvedCanonical[63-i]=rotated[i];}
+                        }
+                        String key=preview.confirmed?preview.position.fen():GameTracker.toPlacement(read.canonical);
+                        if(stability.accept(key,SystemClock.elapsedRealtime(),read.min>=.7f))
                             tracked=activeTracker.observeBoth(read.canonical,read.min,SystemClock.elapsedRealtime());
                     }else stability.reset();
                 }catch(Exception error){failure=error;}
@@ -271,11 +285,23 @@ public final class OverlayService extends Service {
         boolean movedBoard=board!=null&&(Math.abs(board.left-mapped.left)>3||Math.abs(board.top-mapped.top)>3||Math.abs(board.width()-mapped.width())>3);
         if(movedBoard){stability.reset();liveDisplay.changed();}
         board=mapped;confidence=detection.mean;
-        String placement=GameTracker.toPlacement(detection.canonical);
+        char[] visible=detection.resolvedCanonical==null?detection.canonical:detection.resolvedCanonical;
+        String placement=GameTracker.toPlacement(visible);
         if(!observedPlacement.isEmpty()&&!observedPlacement.equals(placement)){liveDisplay.changed();hasConfirmed=false;}
         observedPlacement=placement;
         if(state==null||!state.confirmed){softUncertain(state==null?"Board settling — tracking the next position":state.reason);return;}
         whiteBottom=state.whiteBottom;
+        char[] confirmed=state.position.board();
+        byte[][] nextMasks=new byte[64][];
+        for(int square=0;square<64;square++){
+            int visual=whiteBottom?square:63-square;
+            if(confirmed[square]!='.'){
+                nextMasks[square]=detection.silhouettes==null?null:detection.silhouettes[visual];
+                if(nextMasks[square]==null&&detection.canonical[visual]=='?'&&maskPlacement!=null
+                        &&maskPlacement[square]==confirmed[square]&&pieceMasks!=null)nextMasks[square]=pieceMasks[square];
+            }
+        }
+        pieceMasks=nextMasks;maskPlacement=confirmed;
         String next=state.position.fen();boolean changed=!fen.equals(next);
         if(changed){previousAnalysis=cache;observedMove=state.move;if(!observedMove.isEmpty())SessionLog.add("MOVE","Played "+observedMove);}
         boolean need=changed||!analyzingFen.equals(next);
@@ -360,38 +386,53 @@ public final class OverlayService extends Service {
     private void publish(){
         long now=SystemClock.elapsedRealtime();
         boolean show=allowed()&&hasConfirmed&&liveDisplay.moveVisible(now)&&cache!=null&&cache.verification!=null&&cache.fen.equals(fen);
-        publicStatus=status+"\n"+engineStatus;
+        publicStatus=status+"\n"+engineStatus+(prefs!=null&&prefs.getBoolean("exact_colors",false)&&!trustedOverlay?"\nExact colors need the optional accessibility service":"");
         publicResult=show?cache:null;publicConfidence=show?confidence:0;
         if(!running||stopping)return;
         ensureOverlay();
         UciEngine.Result displayResult=allowed()&&liveDisplay.evaluationVisible(now)?(cache!=null?cache:retainedAnalysis):null;
         publicEvaluation=displayResult;
         if(highlights!=null){
-            highlights.update(board,displayResult,whiteBottom,show,!show);
+            highlights.update(board,displayResult,whiteBottom,show,!show,pieceMasks);
             paintHistory=highlights.snapshots();
         }
     }
     private void ensureOverlay(){
-        if(stopping||!running||!Settings.canDrawOverlays(this)||highlights!=null)return;
+        if(stopping||!running)return;
+        Context trusted=prefs.getBoolean("exact_colors",false)?ChessBotAccessibilityService.overlayContext():null;
+        boolean exact=trusted!=null;
+        Context owner=exact?trusted:this;
+        if(highlights!=null&&(trustedOverlay!=exact||overlayOwner!=owner))removeOverlay();
+        if(highlights!=null||(!exact&&!Settings.canDrawOverlays(this)))return;
         try{
             int flags=WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN|WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS|WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
-            highlights=new HighlightLayer(this);highlights.configure(screenW,screenH);
-            highlightLP=new WindowManager.LayoutParams(screenW,screenH,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,flags,PixelFormat.TRANSLUCENT);
+            overlayOwner=owner;trustedOverlay=exact;overlayWindows=(WindowManager)owner.getSystemService(WINDOW_SERVICE);
+            highlights=new HighlightLayer(owner);highlights.configure(screenW,screenH);
+            int type=exact?WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY:WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
+            highlightLP=new WindowManager.LayoutParams(screenW,screenH,type,flags,PixelFormat.TRANSLUCENT);
             highlightLP.gravity=Gravity.TOP|Gravity.START;
             if(Build.VERSION.SDK_INT>=28)highlightLP.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
             // Android 12+ requires a touch-through overlay's combined opacity <= .8.
-            highlightLP.alpha=OverlayCompositor.WINDOW_ALPHA;
-            windows.addView(highlights,highlightLP);
+            highlightLP.alpha=exact?1f:OverlayCompositor.WINDOW_ALPHA;
+            highlights.windowAlpha(highlightLP.alpha);
+            overlayWindows.addView(highlights,highlightLP);
+            SessionLog.add("OVERLAY",exact?"Exact solid colors · trusted accessibility overlay":"Ordinary touch-through overlay · Android limits visible opacity to 79%");
         }catch(Exception error){SessionLog.add("ERROR","Overlay: "+shortError(error));publicStatus="Overlay unavailable: allow Display over other apps";removeOverlay();stopSelf();}
     }
     private void clearMailbox(){
         if(pendingImage!=null){pendingImage.close();pendingImage=null;}
         lastPixels=null;staticRecheck=false;
     }
-    private void removeOverlay(){if(highlights!=null)try{windows.removeView(highlights);}catch(Exception ignored){}highlights=null;}
+    private void removeOverlay(){if(highlights!=null)try{overlayWindows.removeView(highlights);}catch(Exception ignored){}highlights=null;overlayOwner=null;overlayWindows=null;}
     @Override public void onTrimMemory(int level){
         super.onTrimMemory(level);
-        if(level>=TRIM_MEMORY_RUNNING_LOW){hardInvalidate("Low memory — pause capture and close other apps");if(level>=TRIM_MEMORY_COMPLETE)stopSelf();}
+        if(MemoryPolicy.pressure(level)){
+            SessionLog.add("MEMORY","Android trim level "+level+"; clearing temporary rendering caches");
+            if(highlights!=null)highlights.trimRaster();
+            if(level==TRIM_MEMORY_RUNNING_CRITICAL||level>=TRIM_MEMORY_COMPLETE){
+                epoch++;hardInvalidate("Memory pressure — reacquiring; close unused apps if it persists");
+            }
+        }
     }
     @Override public void onDestroy(){
         stopping=true;running=false;epoch++;session.stop();cancelEngine();liveDisplay.clear();publicResult=null;publicEvaluation=null;publicConfidence=0;

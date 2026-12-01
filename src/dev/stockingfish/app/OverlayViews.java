@@ -18,6 +18,10 @@ final class HighlightLayer extends View {
     private Bitmap raster;
     private String signature = "";
     private int generation, screenW, screenH;
+    private byte[][] pieceMasks;
+    private float windowAlpha=OverlayCompositor.WINDOW_ALPHA;
+    void windowAlpha(float alpha){windowAlpha=alpha;recycleRaster();}
+    void trimRaster(){recycleRaster();invalidate();}
     void configure(int width, int height) {
         screenW = width; screenH = height; recycleRaster(); invalidate();
     }
@@ -29,10 +33,12 @@ final class HighlightLayer extends View {
         setLayerType(View.LAYER_TYPE_SOFTWARE, null);
     }
     OverlayCompositor.Stamp[] snapshots() { return stamps; }
-    void update(RectF bounds, UciEngine.Result analysis, boolean white, boolean moveVisible, boolean retained) {
+    void update(RectF bounds, UciEngine.Result analysis, boolean white, boolean moveVisible, boolean retained, byte[][] masks) {
+        pieceMasks=masks;
         RectF next = bounds == null ? null : new RectF(bounds);
         String key = (next == null ? "" : next.toString()) + "|" + white + "|" + moveVisible + "|" + retained
-                + "|" + (analysis == null ? "" : analysis.fen + analysis.move + analysis.depth + analysis.score.label);
+                + "|" + (analysis == null ? "" : analysis.fen + analysis.move + analysis.depth + analysis.score.label)
+                + "|" + (analysis == null || masks == null || !UciEngine.validMove(analysis.move) ? 0 : java.util.Arrays.hashCode(masks[ChessPosition.parseSquare(analysis.move.substring(0,2))]));
         if (signature.equals(key)) return;
         signature = key;
         board = next; result = analysis; whiteBottom = white; showMove = moveVisible; previous = retained;
@@ -57,14 +63,23 @@ final class HighlightLayer extends View {
         if (getWidth() <= 0 || getHeight() <= 0) return;
         Bitmap next = Bitmap.createBitmap(getWidth(), getHeight(), Bitmap.Config.ARGB_8888);
         next.setDensity(Bitmap.DENSITY_NONE);
+        int[] classified=new int[getWidth()*getHeight()];
+        float[] hidden=null;
+        if(showMove&&UciEngine.validMove(result.move)){
+            int from=ChessPosition.parseSquare(result.move.substring(0,2)),to=ChessPosition.parseSquare(result.move.substring(2,4));
+            float[] source=AnalysisStyle.square(board.left-origin[0],board.top-origin[1],board.width(),from,whiteBottom);
+            float[] destination=AnalysisStyle.square(board.left-origin[0],board.top-origin[1],board.width(),to,whiteBottom);
+            ClassificationRaster.square(classified,getWidth(),getHeight(),source,result.quality.color,false);
+            ClassificationRaster.square(classified,getWidth(),getHeight(),destination,result.quality.color,true);
+            if(pieceMasks!=null){
+                ClassificationRaster.protectPiece(classified,getWidth(),getHeight(),destination,pieceMasks[to],PieceSilhouette.SIDE);
+                ClassificationRaster.piece(classified,getWidth(),getHeight(),source,pieceMasks[from],PieceSilhouette.SIDE,result.quality.color);
+                if(pieceMasks[from]!=null)hidden=AnalysisStyle.square(board.left,board.top,board.width(),from,whiteBottom);
+            }
+        }
+        next.setPixels(classified,0,getWidth(),0,0,getWidth(),getHeight());
         Canvas drawing = new Canvas(next);
         drawing.translate(-origin[0], -origin[1]);
-        if (showMove && UciEngine.validMove(result.move)) {
-            drawSquare(drawing, AnalysisStyle.square(board.left, board.top, board.width(),
-                    ChessPosition.parseSquare(result.move.substring(0, 2)), whiteBottom), false);
-            drawSquare(drawing, AnalysisStyle.square(board.left, board.top, board.width(),
-                    ChessPosition.parseSquare(result.move.substring(2, 4)), whiteBottom), true);
-        }
         RectF bar = drawEvaluation(drawing);
         int markerX = Math.max(0, Math.round((bar == null ? board.left : bar.left) - origin[0]));
         int markerY = Math.round((bar == null ? board.top - dp(8) : bar.bottom + dp(1)) - origin[1]);
@@ -78,7 +93,7 @@ final class HighlightLayer extends View {
         int[] pixels = new int[getWidth() * getHeight()];
         next.getPixels(pixels, 0, getWidth(), 0, 0, getWidth(), getHeight());
         OverlayCompositor.Stamp local = OverlayCompositor.stamp(getWidth(), getHeight(), pixels,
-                markerX, markerY, ++generation);
+                markerX, markerY, ++generation,windowAlpha,hidden);
         next.setPixels(local.pixels, 0, getWidth(), 0, 0, getWidth(), getHeight());
         OverlayCompositor.Stamp stamp = OverlayCompositor.compact(local, origin[0], origin[1], screenW, screenH);
         OverlayCompositor.Stamp[] old = stamps;
@@ -87,34 +102,6 @@ final class HighlightLayer extends View {
         for (int i = 1; i < recent.length; i++) recent[i] = old[i - 1];
         stamps = recent;
         raster = next;
-    }
-    private void drawSquare(Canvas canvas, float[] box, boolean destination) {
-        if (box == null) return;
-        RectF square = new RectF(box[0], box[1], box[2], box[3]);
-        int saved = canvas.save();
-        canvas.clipRect(square);
-        float stroke = ViewportTransform.stroke(square.width(), getResources().getDisplayMetrics().density);
-        int color = result.quality.color;
-        if (destination) {
-            paint.setStyle(Paint.Style.FILL);
-            paint.setColor((color & 0xffffff) | 0x30000000);
-            canvas.drawRect(square, paint);
-        }
-        // The outside edge lies exactly on the detected grid, not an extra inset.
-        RectF edge = new RectF(square);
-        edge.inset(stroke / 2, stroke / 2);
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeJoin(Paint.Join.MITER);
-        paint.setStrokeWidth(stroke + dp(1.2f));
-        paint.setColor(0xdd071015);
-        canvas.drawRect(edge, paint);
-        paint.setStrokeWidth(stroke);
-        paint.setColor(color);
-        canvas.drawRect(edge, paint);
-        paint.setStrokeWidth(Math.max(1, dp(.6f)));
-        paint.setColor(0xdfffffff);
-        canvas.drawRect(edge, paint);
-        canvas.restoreToCount(saved);
     }
     private RectF drawEvaluation(Canvas canvas) {
         float margin = dp(6), thickness = dp(10);

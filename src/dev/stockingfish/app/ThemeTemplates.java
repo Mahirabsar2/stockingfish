@@ -70,10 +70,13 @@ final class ThemeTemplates {
         return result;
     }
 
-    Read classify(int[] pixels, int width, int height, BoardGeometry.Box box) {
+    Read classify(int[] pixels, int width, int height, BoardGeometry.Box box) { return classify(pixels,width,height,box,-1); }
+
+    Read classify(int[] pixels, int width, int height, BoardGeometry.Box box, int hiddenSquare) {
         char[] board = new char[64];
         float min = 1, sum = 0;
         for (int square = 0; square < 64; square++) {
+            if(square==hiddenSquare){board[square]='?';sum+=1;continue;}
             Patch current = patch(pixels, width, height, box, square, noiseFloor);
             float[] errors = new float[13];
             Arrays.fill(errors, Float.POSITIVE_INFINITY);

@@ -15,6 +15,8 @@ final class BoardRecognizer implements AutoCloseable {
         final char[] canonical;
         final RectF bounds;
         final float min, mean;
+        byte[][] silhouettes;
+        char[] resolvedCanonical;
         Detection(char[] board, RectF bounds, float min, float mean) {
             canonical = board;
             this.bounds = new RectF(bounds);
@@ -27,7 +29,7 @@ final class BoardRecognizer implements AutoCloseable {
     private final OrtEnvironment env;
     private final OrtSession session;
     private final String input;
-    private BoardGeometry.Box prior, learningBox;
+    private BoardGeometry.Box prior, sourcePrior, learningBox;
     private int oldW = -1, oldH = -1;
     private boolean closed, learning, learningWhite;
     private int[] learningPixels;
@@ -78,7 +80,9 @@ final class BoardRecognizer implements AutoCloseable {
 
     synchronized List<Detection> detect(Bitmap source) throws Exception { return detect(source, null); }
 
-    synchronized List<Detection> detect(Bitmap source, RectF covered) throws Exception {
+    synchronized List<Detection> detect(Bitmap source, RectF covered) throws Exception { return detect(source, covered, null); }
+
+    synchronized List<Detection> detect(Bitmap source, RectF covered, RectF hiddenPiece) throws Exception {
         if (closed) throw new IOException("Recognizer closed");
         lastGeometry = null;
         if (source == null || source.getWidth() < 240 || source.getHeight() < 240)
@@ -92,11 +96,12 @@ final class BoardRecognizer implements AutoCloseable {
         int[] pixels = new int[sw * sh];
         resized.getPixels(pixels, 0, sw, 0, 0, sw, sh);
         if (resized != source) resized.recycle();
-        if (oldW != sw || oldH != sh) {
+        if (oldW != w || oldH != h) {
             prior = null;
+            sourcePrior = null;
             learningPixels = null;
-            oldW = sw;
-            oldH = sh;
+            oldW = w;
+            oldH = h;
         }
         List<BoardGeometry.Box> boxes = BoardGeometry.find(pixels, sw, sh, prior);
         if (boxes.isEmpty()) {
@@ -106,7 +111,11 @@ final class BoardRecognizer implements AutoCloseable {
         }
         float sx = w / (float) sw, sy = h / (float) sh;
         BoardGeometry.Box best = boxes.get(0);
-        lastGeometry = preciseBounds(best, sx, sy, fullPixels, w, h);
+        RectF precise = preciseBounds(best, sx, sy, fullPixels, w, h);
+        BoardGeometry.Box sourceBox = BoardGeometry.stabilize(fullPixels, w, h, sourcePrior,
+                new BoardGeometry.Box(Math.round(precise.left), Math.round(precise.top), Math.round(precise.width()), best.score));
+        lastGeometry = new RectF(sourceBox.x, sourceBox.y, sourceBox.x + sourceBox.size, sourceBox.y + sourceBox.size);
+        sourcePrior = sourceBox;
         if (best.score > .85) prior = best;
         // Never train on, or interpret, pixels covered by our own persistent panel.
         if (covered != null && RectF.intersects(lastGeometry, covered)) {
@@ -116,27 +125,28 @@ final class BoardRecognizer implements AutoCloseable {
         }
 
         if (learning) {
+            if (hiddenPiece != null) { diagnostic = "Waiting for old piece overlay to clear before learning"; return Collections.emptyList(); }
             if (best.score < .85) {
                 diagnostic = "Learning needs a clear complete board";
                 return Collections.emptyList();
             }
             if (learningPixels == null || learningBox == null
-                    || Math.abs(learningBox.x - best.x) > 1 || Math.abs(learningBox.y - best.y) > 1
-                    || Math.abs(learningBox.size - best.size) > 1) {
-                remember(pixels, best);
+                    || Math.abs(learningBox.x - sourceBox.x) > 1 || Math.abs(learningBox.y - sourceBox.y) > 1
+                    || Math.abs(learningBox.size - sourceBox.size) > 1) {
+                remember(fullPixels, sourceBox);
                 return Collections.emptyList();
             }
             ThemeTemplates candidate;
             try {
-                candidate = ThemeTemplates.learn(pixels, sw, sh, best, learningWhite);
-                if (candidate.difference(learningPixels, pixels, sw, sh, best) > .002f) {
-                    remember(pixels, best);
+                candidate = ThemeTemplates.learn(fullPixels, w, h, sourceBox, learningWhite);
+                if (candidate.difference(learningPixels, fullPixels, w, h, sourceBox) > .002f) {
+                    remember(fullPixels, sourceBox);
                     diagnostic = "Learning — waiting for pieces to stop moving";
                     return Collections.emptyList();
                 }
                 if (System.nanoTime() - learningSince < 500000000L) return Collections.emptyList();
                 // Both frames, not only the latest, must satisfy the start-occupancy contract.
-                ThemeTemplates.learn(learningPixels, sw, sh, best, learningWhite);
+                ThemeTemplates.learn(learningPixels, w, h, sourceBox, learningWhite);
             } catch (IllegalArgumentException error) {
                 learning = false;
                 learningPixels = null;
@@ -150,14 +160,19 @@ final class BoardRecognizer implements AutoCloseable {
 
         List<Detection> out = new ArrayList<>();
         for (BoardGeometry.Box box : boxes) {
-            RectF original = preciseBounds(box, sx, sy, fullPixels, w, h);
+            RectF proposed = preciseBounds(box, sx, sy, fullPixels, w, h);
+            BoardGeometry.Box aligned = BoardGeometry.stabilize(fullPixels, w, h, sourcePrior,
+                    new BoardGeometry.Box(Math.round(proposed.left), Math.round(proposed.top), Math.round(proposed.width()), box.score));
+            RectF original = new RectF(aligned.x, aligned.y, aligned.x + aligned.size, aligned.y + aligned.size);
             if (covered != null && RectF.intersects(original, covered)) continue;
+            int unknown = hiddenSquare(hiddenPiece, original);
+            if (unknown == -2) { diagnostic = "Overlay grid moved — waiting for a clear frame"; continue; }
             if (learned != null) {
-                ThemeTemplates.Read read = learned.classify(pixels, sw, sh, box);
+                ThemeTemplates.Read read = learned.classify(fullPixels, w, h, aligned, unknown);
                 if (read != null && plausible(read.board))
                     out.add(new Detection(read.board, original, read.minimum, read.mean));
             } else {
-                float[] data = FrameTiles.extract(pixels, sw, sh, box.x, box.y, box.size);
+                float[] data = FrameTiles.extract(fullPixels, w, h, aligned.x, aligned.y, aligned.size);
                 try (OnnxTensor tensor = OnnxTensor.createTensor(env, FloatBuffer.wrap(data), new long[]{64, 1024});
                      OrtSession.Result result = session.run(Collections.singletonMap(input, tensor))) {
                     Object value = result.get(0).getValue();
@@ -168,6 +183,7 @@ final class BoardRecognizer implements AutoCloseable {
                     float min = 1, sum = 0;
                     boolean valid = true;
                     for (int square = 0; square < 64; square++) {
+                        if (square == unknown) { board[square] = '?'; sum += 1; continue; }
                         if (probs[square].length != 13) { valid = false; break; }
                         int label = 0;
                         float confidence = -1;
@@ -185,6 +201,10 @@ final class BoardRecognizer implements AutoCloseable {
                         out.add(new Detection(board, original, min, mean));
                 }
             }
+        }
+        for (Detection detection : out) {
+            BoardGeometry.Box crop = new BoardGeometry.Box(Math.round(detection.bounds.left), Math.round(detection.bounds.top), Math.round(detection.bounds.width()), 1);
+            detection.silhouettes = PieceSilhouette.extract(fullPixels, w, h, crop, detection.canonical);
         }
         out.sort((a, b) -> Float.compare(b.mean, a.mean));
         if (out.size() > 1 && out.get(0).mean - out.get(1).mean < .03f
@@ -216,7 +236,7 @@ final class BoardRecognizer implements AutoCloseable {
     }
 
     private static boolean plausible(char[] board) {
-        int wk = 0, bk = 0, wp = 0, bp = 0, white = 0, black = 0;
+        int wk = 0, bk = 0, wp = 0, bp = 0, white = 0, black = 0, unknown = 0;
         for (char piece : board) {
             if (piece == 'K') wk++;
             if (piece == 'k') bk++;
@@ -224,12 +244,22 @@ final class BoardRecognizer implements AutoCloseable {
             if (piece == 'p') bp++;
             if (piece >= 'A' && piece <= 'Z') white++;
             if (piece >= 'a' && piece <= 'z') black++;
-            if (".KQRBNPkqrbnp".indexOf(piece) < 0) return false;
+            if (piece == '?') unknown++;
+            else if (".KQRBNPkqrbnp".indexOf(piece) < 0) return false;
         }
-        return wk == 1 && bk == 1 && wp <= 8 && bp <= 8 && white <= 16 && black <= 16;
+        return unknown <= 1 && wk <= 1 && bk <= 1 && wk + bk + unknown >= 2
+                && wp <= 8 && bp <= 8 && white <= 16 && black <= 16;
     }
 
-    synchronized void clear() { prior = null; oldW = oldH = -1; learningPixels = null; }
+    private static int hiddenSquare(RectF hidden, RectF grid) {
+        if (hidden == null) return -1;
+        float cell = grid.width() / 8;
+        int col = Math.round((hidden.left-grid.left)/cell), row = Math.round((hidden.top-grid.top)/cell);
+        if(col<0||col>=8||row<0||row>=8||Math.abs(hidden.width()-cell)>3
+                ||Math.abs(hidden.left-grid.left-col*cell)>3||Math.abs(hidden.top-grid.top-row*cell)>3)return -2;
+        return (7-row)*8+col;
+    }
+    synchronized void clear() { prior = null; sourcePrior = null; oldW = oldH = -1; learningPixels = null; }
     @Override public synchronized void close() {
         closed = true;
         learned = null;

@@ -8,13 +8,13 @@ import tarfile
 import zipfile
 
 root = Path(__file__).resolve().parents[1]
-out = Path(sys.argv[1]) if len(sys.argv) > 1 else root / 'dist/stockingfish-3.1.0-source.zip'
+out = Path(sys.argv[1]) if len(sys.argv) > 1 else root / 'dist/stockingfish-3.2.0-source.zip'
 out = out.resolve()
 revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip()
 forbidden = {'.git', '.harness', 'node_modules', '.deps', 'build', 'dist'}
 blocked = ('.apk', '.aab', '.jks', '.keystore', '.pass', '.dex', '.class', '.so', '.aar', '.jar')
 out.parent.mkdir(parents=True, exist_ok=True)
-prefix = 'stockingfish-3.1.0-source/'
+prefix = 'stockingfish-3.2.0-source/'
 count = 0
 process = subprocess.Popen(['git', 'archive', '--format=tar', revision], cwd=root, stdout=subprocess.PIPE)
 try:

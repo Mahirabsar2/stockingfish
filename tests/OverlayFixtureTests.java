@@ -10,13 +10,7 @@ public final class OverlayFixtureTests {
         for (int side = 0; side < 2; side++) {
             float[] square = AnalysisStyle.square(board.x, board.y, board.size,
                     ChessPosition.parseSquare(move.substring(side * 2, side * 2 + 2)), whiteBottom);
-            int stroke = Math.round(ViewportTransform.stroke(board.size / 8f, 1));
-            for (int y = (int) square[1]; y < square[3]; y++) for (int x = (int) square[0]; x < square[2]; x++) {
-                boolean border = x < square[0] + stroke || x >= square[2] - stroke
-                        || y < square[1] + stroke || y >= square[3] - stroke;
-                if (x >= 0 && x < width && y >= 0 && y < height)
-                    overlay[y * width + x] = border ? 0xff59c969 : side == 1 ? 0x3059c969 : 0;
-            }
+            ClassificationRaster.square(overlay, width, height, square, 0xff81b44a, side == 1);
         }
         return overlay;
     }

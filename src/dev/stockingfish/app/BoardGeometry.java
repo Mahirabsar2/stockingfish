@@ -96,6 +96,16 @@ final class BoardGeometry {
         }
         return palette*.82+edges/112*.18;
     }
+    /** Keep a validated lattice instead of moving every piece crop when artwork changes a score tie. */
+    static Box stabilize(int[] pixels,int width,int height,Box prior,Box candidate){
+        if(prior==null)return candidate;
+        if(candidate==null)return null;
+        if(Math.abs(prior.x-candidate.x)<=3&&Math.abs(prior.y-candidate.y)<=3&&Math.abs(prior.size-candidate.size)<=3){
+            double evidence=score(pixels,width,height,prior.x,prior.y,prior.size);
+            if(evidence>=.90)return new Box(prior.x,prior.y,prior.size,evidence);
+        }
+        return candidate;
+    }
     /** Refit the seven internal grid lines at physical-pixel resolution. */
     static Box refineSource(int[] pixels,int width,int height,Box estimate){
         Box seeded=new Box(estimate.x,estimate.y,estimate.size,

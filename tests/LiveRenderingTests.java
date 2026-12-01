@@ -60,6 +60,16 @@ public final class LiveRenderingTests {
         check(OverlayCompositor.restore(sparseCapture, w, h, new OverlayCompositor.Stamp[]{compact}) == 1,
                 "compact paint restores the same current capture");
         check(Arrays.equals(sparseCapture, captured), "sparse and full paint reconstructions match exactly");
+        int[] trustedPaint=new int[w*h];
+        trustedPaint[30*w+25]=0xff25c3a3;
+        trustedPaint[31*w+26]=0x4d25c3a3;
+        OverlayCompositor.Stamp trusted=OverlayCompositor.stamp(w,h,trustedPaint,2,2,44,1f,new float[]{20,20,40,40});
+        int[] trustedCapture=original.clone();
+        for(int i=0;i<trustedCapture.length;i++)trustedCapture[i]=OverlayCompositor.blend(original[i],trustedPaint[i],1f);
+        check(OverlayCompositor.restore(trustedCapture,w,h,new OverlayCompositor.Stamp[]{trusted})==1,"trusted generation recognized");
+        check(trustedCapture[30*w+25]==0xff25c3a3,"opaque pixels are not fabricated by inversion");
+        check(Math.abs((trustedCapture[31*w+26]&255)-(original[31*w+26]&255))<=1,"trusted alpha pixels reconstruct with actual window alpha");
+        check(OverlayCompositor.matched(trustedCapture,w,h,new OverlayCompositor.Stamp[0])==null,"absent generation never invents a piece mask");
         float[] mapped = ViewportTransform.map(3, 50, 503, 550, 540, 1200, 1081, 2401);
         check(Math.abs(mapped[0] - 6.00556f) < .01f, "per-axis rounded width transform");
         check(Math.abs(mapped[1] - 100.04167f) < .01f, "per-axis rounded height transform");
@@ -74,7 +84,7 @@ public final class LiveRenderingTests {
         check(Math.abs(precise.x - gx) <= 1 && Math.abs(precise.y - gy) <= 1 && Math.abs(precise.size - size) <= 1,
                 "source-resolution grid fit removes downsampling drift");
         float stroke = ViewportTransform.stroke(135, 3);
-        check(stroke >= 9 && stroke <= 12, "visible thicker border clamped to square size");
+        check(Math.abs(stroke - 2.109375f)<.00001f, "border scales from exact 3px/192px regardless of density");
         System.out.println("PASS " + count + " live rendering assertions");
     }
 }

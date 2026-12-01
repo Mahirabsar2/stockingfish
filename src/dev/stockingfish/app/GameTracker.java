@@ -37,6 +37,14 @@ final class GameTracker {
         if (matches.size() != 1) return mismatch();
         return commit(matches.get(0), whiteBottom);
     }
+    synchronized State previewBoth(char[] bottomLeft,float confidence){
+        if(!Float.isFinite(confidence)||confidence<.7f||bottomLeft==null||bottomLeft.length!=64)return uncertain("Uncertain board");
+        char[] rotated=new char[64];for(int i=0;i<64;i++)rotated[63-i]=bottomLeft[i];
+        List<Match> a=reachable(bottomLeft),b=reachable(rotated);
+        if(a.size()+b.size()!=1)return mismatch();
+        Match match=a.size()==1?a.get(0):b.get(0);
+        return new State(true,match.p,a.size()==1,"Confirmed",match.move);
+    }
     synchronized State observeBoth(char[] bottomLeft, float confidence, long time) {
         if (!Float.isFinite(confidence) || confidence < .7f || bottomLeft == null || bottomLeft.length != 64)
             return uncertain("Uncertain square — preserving legal history");
@@ -67,9 +75,15 @@ final class GameTracker {
     }
     private List<Match> reachable(char[] target) {
         if (target == null || target.length != 64) return Collections.emptyList();
+        int unknown = 0;
+        for (char piece : target) {
+            if (piece == '?') unknown++;
+            else if (".KQRBNPkqrbnp".indexOf(piece) < 0) return Collections.emptyList();
+        }
+        if (unknown > 1 || (unknown != 0 && position == null)) return Collections.emptyList();
         ChessPosition start = ChessPosition.start(), root = position == null ? start : position;
-        if (start.sameBoard(target)) return Collections.singletonList(new Match(start, ""));
-        if (root.sameBoard(target)) return Collections.singletonList(new Match(root, ""));
+        if (unknown == 0 && start.sameBoard(target)) return Collections.singletonList(new Match(start, ""));
+        if (matches(root, target)) return Collections.singletonList(new Match(root, ""));
         // Prefer the shortest uniquely legal continuation; a visually unchanged board does not
         // imply an invisible repetition cycle. Bootstrap remains limited to two observed plies.
         int maximum = position == null ? 2 : 4;
@@ -88,10 +102,15 @@ final class GameTracker {
         for (ChessPosition.Move m : p.legalMoves()) {
             ChessPosition next = p.apply(m);
             String moves = path.isEmpty() ? m.uci() : path + " " + m.uci();
-            if (next.sameBoard(target)) search.matches.put(next.fen(), new Match(next, moves));
+            if (matches(next, target)) search.matches.put(next.fen(), new Match(next, moves));
             else if (remaining > 1) matchChildren(next, target, remaining - 1, moves, search);
             if (search.exhausted || search.matches.size() > 1) return;
         }
+    }
+    private static boolean matches(ChessPosition p, char[] target) {
+        char[] pieces = p.board();
+        for (int i = 0; i < 64; i++) if (target[i] != '?' && pieces[i] != target[i]) return false;
+        return true;
     }
     private static boolean canReach(ChessPosition p, char[] target, int remaining) {
         char[] board = p.board();
@@ -99,7 +118,7 @@ final class GameTracker {
         int whiteMoves = (remaining + (p.whiteToMove ? 1 : 0)) / 2;
         int blackMoves = remaining - whiteMoves;
         for (int i = 0; i < 64; i++) {
-            if (board[i] == target[i]) continue;
+            if (target[i] == '?' || board[i] == target[i]) continue;
             differences++;
             char piece = target[i];
             if (piece == '.') continue;

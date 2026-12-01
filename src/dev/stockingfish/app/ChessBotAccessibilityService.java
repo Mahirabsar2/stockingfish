@@ -7,7 +7,9 @@ import android.view.accessibility.AccessibilityEvent;
 /** Optional foreground package metadata only. No node access, gestures, screenshots or content collection. */
 public final class ChessBotAccessibilityService extends AccessibilityService {
     static volatile boolean connected=false,chessForeground=false;
-    @Override protected void onServiceConnected(){super.onServiceConnected();connected=true;chessForeground=false;}
+    private static volatile ChessBotAccessibilityService active;
+    static ChessBotAccessibilityService overlayContext(){return active;}
+    @Override protected void onServiceConnected(){super.onServiceConnected();active=this;connected=true;chessForeground=false;}
     @Override public void onAccessibilityEvent(AccessibilityEvent e){
         if(e==null||e.getEventType()!=AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED||e.getPackageName()==null)return;
         String pkg=e.getPackageName().toString();if(pkg.equals(getPackageName()))return;
@@ -17,5 +19,5 @@ public final class ChessBotAccessibilityService extends AccessibilityService {
         if(OverlayService.running)startService(new Intent(this,OverlayService.class).setAction(OverlayService.TARGET).putExtra("active",chess));
     }
     @Override public void onInterrupt(){chessForeground=false;if(OverlayService.running)startService(new Intent(this,OverlayService.class).setAction(OverlayService.TARGET).putExtra("active",false));}
-    @Override public void onDestroy(){connected=false;chessForeground=false;super.onDestroy();}
+    @Override public void onDestroy(){active=null;connected=false;chessForeground=false;super.onDestroy();}
 }

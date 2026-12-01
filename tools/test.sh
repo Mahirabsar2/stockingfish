@@ -5,8 +5,8 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT"
 CLASSES="${HARNESS_SCRATCH:-$ROOT/build}/stockingfish-test-classes"
 mkdir -p "$CLASSES"
-javac -d "$CLASSES" src/dev/stockingfish/app/{ChessPosition,GameTracker,StableGate,SessionState,UciEngine,DualEngineAnalysis,BoardGeometry,FrameTiles,UiState,ThemeTemplates,AnalysisStyle,SessionLog,LiveDisplayState,ViewportTransform,OverlayCompositor}.java \
-    tests/CoreTests.java tests/UiContractTests.java tests/GeometryCli.java tests/ThemeTemplatesTests.java tests/AnalysisTests.java tests/DualEngineAnalysisTests.java tests/UciTranscriptTests.java tests/EngineIntegrationTests.java tests/LiveTrackingTests.java tests/LiveRenderingTests.java tests/OverlayFixtureTests.java
+javac -d "$CLASSES" src/dev/stockingfish/app/{ChessPosition,GameTracker,StableGate,SessionState,UciEngine,DualEngineAnalysis,BoardGeometry,FrameTiles,UiState,ThemeTemplates,AnalysisStyle,SessionLog,LiveDisplayState,ViewportTransform,OverlayCompositor,ClassificationRaster,MemoryPolicy,PieceSilhouette}.java \
+    tests/CoreTests.java tests/UiContractTests.java tests/GeometryCli.java tests/ThemeTemplatesTests.java tests/AnalysisTests.java tests/DualEngineAnalysisTests.java tests/UciTranscriptTests.java tests/EngineIntegrationTests.java tests/LiveTrackingTests.java tests/LiveRenderingTests.java tests/OverlayFixtureTests.java tests/ClassificationRasterTests.java
 java -cp "$CLASSES" dev.stockingfish.app.CoreTests
 java -cp "$CLASSES" dev.stockingfish.app.UiContractTests
 java -cp "$CLASSES" dev.stockingfish.app.ThemeTemplatesTests
@@ -15,4 +15,5 @@ java -cp "$CLASSES" dev.stockingfish.app.DualEngineAnalysisTests
 java -cp "$CLASSES" dev.stockingfish.app.UciTranscriptTests
 java -cp "$CLASSES" dev.stockingfish.app.LiveTrackingTests
 java -cp "$CLASSES" dev.stockingfish.app.LiveRenderingTests
+java -cp "$CLASSES" dev.stockingfish.app.ClassificationRasterTests
 python3 tests/test_release.py

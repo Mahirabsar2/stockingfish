@@ -10,7 +10,7 @@ final class ViewportTransform {
         return new float[]{left * sx, top * sy, right * sx, bottom * sy};
     }
     static float stroke(float cell, float density) {
-        return Math.min(cell * .10f, Math.max(3.2f * density, cell * .055f));
+        return ClassificationRaster.stroke(cell);
     }
     private ViewportTransform() { }
 }

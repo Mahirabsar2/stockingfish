@@ -36,6 +36,23 @@ public final class LiveTrackingTests {
         check(!tracker.observeBoth(null, 1, 2500).confirmed, "missing frame is rejected");
         check(!tracker.observeBoth(ChessPosition.start().board(), Float.NaN, 2600).confirmed,
                 "nonfinite confidence never confirms a frame");
+        GameTracker maskedTracker = new GameTracker();
+        char[] maskedStart = ChessPosition.start().board();
+        maskedStart[12] = '?';
+        check(!maskedTracker.observeBoth(maskedStart, 1, 0).confirmed, "unknown pixels never bootstrap history");
+        maskedTracker.observeBoth(ChessPosition.start().board(), 1, 0);
+        check(maskedTracker.previewBoth(maskedStart,1).confirmed, "opaque recoloring previews the same legal board without flashing");
+        check(maskedTracker.position().fen().equals(ChessPosition.START_FEN), "preview never advances legal history");
+        char[] maskedMoved = play(ChessPosition.start(), "e2e4").board();
+        maskedMoved[12] = '?';
+        check(maskedTracker.observeBoth(maskedMoved, 1, 1000).confirmed, "opaque previous piece mask permits uniquely proven move");
+        check(maskedTracker.position().fen().equals(play(ChessPosition.start(), "e2e4").fen()), "masked replay exact FEN");
+        char[] twoUnknown = maskedMoved.clone(); twoUnknown[13] = '?';
+        check(!maskedTracker.observeBoth(twoUnknown, 1, 1100).confirmed, "two unknown squares never accepted");
+        GameTracker illegalMask = new GameTracker();
+        illegalMask.observeBoth(ChessPosition.start().board(), 1, 0);
+        char[] illegal = maskedStart.clone(); illegal[4] = '.';
+        check(!illegalMask.observeBoth(illegal, 1, 1200).confirmed, "unknown square cannot conceal illegal visible king removal");
         System.out.println("PASS " + count + " live tracking assertions");
     }
 }

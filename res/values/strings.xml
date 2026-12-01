@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="accessibility_description">Optional: pauses StockingFish capture processing outside the Chess.com app. Reads only foreground-window package names. Cannot retrieve window contents, read passwords, perform gestures, or take screenshots. Piece recognition uses your separately approved screen-sharing session. Bot status cannot be verified by this service.</string>
+    <string name="accessibility_description">Optional: pauses StockingFish capture processing outside the Chess.com app and supplies the trusted overlay used by the opt-in Exact solid piece colors mode. Reads only foreground-window package names. Cannot retrieve window contents, read passwords, perform gestures, or take screenshots. Piece recognition uses your separately approved screen-sharing session. Bot status cannot be verified by this service.</string>
 </resources>

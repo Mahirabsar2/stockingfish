@@ -1,5 +1,6 @@
 /* Download research artwork to ignored build/, never redistribute it in the app.
- * Composite actual Chess.com Neo/Neon pieces, test Java geometry + theme learning.
+ * Composite actual Classic/Neo/Neon pieces, test Java geometry + theme learning.
+ * Aqua texture is a synthetic resilience fixture, not the user's Deep Sea image.
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -35,7 +36,7 @@ function image(theme, piece) {
   }
   return PNG.sync.read(fs.readFileSync(file));
 }
-function render(pieces, white, palette, artwork) {
+function render(pieces, white, palette, artwork, textured = false) {
   const width=512,height=1000,size=512,top=137,cell=64;
   const raw=Buffer.alloc(8+width*height*4);
   raw.writeInt32BE(width);raw.writeInt32BE(height,4);
@@ -46,6 +47,10 @@ function render(pieces, white, palette, artwork) {
     const bg=palette[(row+col)&1];
     for(let y=0;y<cell;y++)for(let x=0;x<cell;x++){
       let r=bg[0],g=bg[1],b=bg[2];
+      if (textured) {
+        const grain = Math.round(3*Math.sin(x*.42+y*.18)+2*Math.cos(y*.57));
+        r=Math.max(0,Math.min(255,r+grain));g=Math.max(0,Math.min(255,g+grain));b=Math.max(0,Math.min(255,b+grain));
+      }
       if(sprite){
         const sx=Math.min(sprite.width-1,Math.floor((x+.5)*sprite.width/cell));
         const sy=Math.min(sprite.height-1,Math.floor((y+.5)*sprite.height/cell));
@@ -59,16 +64,17 @@ function render(pieces, white, palette, artwork) {
   }
   return raw;
 }
-for(const theme of ['neo','neon']){
+for(const theme of ['classic','neo','neon']){
   const artwork={};
   for(const p of 'KQRBNPkqrbnp')artwork[p]=image(theme,p);
   for(const [name,palette] of [
     ['green',[[238,238,210],[118,150,86]]],
-    ['purple',[[217,205,232],[110,87,142]]]
+    ['purple',[[217,205,232],[110,87,142]]],
+    ['aqua-textured',[[246,235,217],[85,151,161]]]
   ])for(const white of [true,false]){
     const stem=path.join(output,`${theme}-${name}-${white?'white':'black'}`);
-    fs.writeFileSync(stem+'-start.pixels',render(start,white,palette,artwork));
-    fs.writeFileSync(stem+'-moved.pixels',render(moved,white,palette,artwork));
+    fs.writeFileSync(stem+'-start.pixels',render(start,white,palette,artwork,name==='aqua-textured'));
+    fs.writeFileSync(stem+'-moved.pixels',render(moved,white,palette,artwork,name==='aqua-textured'));
     const java=spawnSync('java',['-cp',classes,'dev.stockingfish.app.ThemeTemplatesTests',
       stem+'-start.pixels',stem+'-moved.pixels',String(white)],{encoding:'utf8'});
     assert.equal(java.status,0,`${theme}/${name}/${white}: ${java.stdout}${java.stderr}`);
