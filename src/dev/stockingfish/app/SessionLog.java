@@ -13,6 +13,8 @@ final class SessionLog {
     private static final int MAX = 300, MAX_FILE = 48 * 1024;
     private static final ArrayDeque<String> EVENTS = new ArrayDeque<>();
     private static File file;
+    private static boolean enabled = true;
+    static synchronized void enabled(boolean value) { enabled = value; }
 
     static synchronized void initialize(File destination) {
         if (file != null && file.equals(destination)) return;
@@ -26,6 +28,7 @@ final class SessionLog {
     }
 
     static synchronized void add(String type, String message) {
+        if (!enabled) return;
         String safeType = safe(type, 16).toUpperCase(Locale.ROOT);
         String safeMessage = safe(message, 180);
         String stamp = new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date());

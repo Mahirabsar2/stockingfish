@@ -78,6 +78,11 @@ public final class AnalysisTests {
         check(SessionLog.text("ERROR").isEmpty(), "log filter");
         SessionLog.add("ERROR", "Recognition unavailable");
         check(SessionLog.text("ERROR").contains("Recognition unavailable"), "errors visible");
+        SessionLog.enabled(false);
+        int countBefore = SessionLog.size();
+        SessionLog.add("INFO", "Must not be retained");
+        check(SessionLog.size() == countBefore, "disabled diagnostics collect nothing");
+        SessionLog.enabled(true);
         File file = File.createTempFile("stockingfish-events", ".log");
         try {
             SessionLog.initialize(file);

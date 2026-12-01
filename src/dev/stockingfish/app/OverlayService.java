@@ -89,10 +89,13 @@ public final class OverlayService extends Service {
         windows=(WindowManager)getSystemService(WINDOW_SERVICE);
         displays=(DisplayManager)getSystemService(DISPLAY_SERVICE);
         prefs=getSharedPreferences(MainActivity.PREFS,MODE_PRIVATE);
+        SessionLog.enabled(prefs.getBoolean("diagnostics",true));
         prefListener=(p,key)->{
             if("bot_mode".equals(key)){
                 epoch++;stability.reset();session.practice=p.getBoolean("bot_mode",false);
                 hardInvalidate(session.practice?"Practice mode enabled — looking for board":"Bot / Practice Mode is OFF");
+            }else if("diagnostics".equals(key)){
+                SessionLog.enabled(p.getBoolean("diagnostics",true));
             }else if(key!=null&&key.startsWith("engine_")){
                 epoch++;cache=null;hardInvalidate("Engine settings changed — refreshing position");
             }
@@ -353,7 +356,14 @@ public final class OverlayService extends Service {
             try{
                 if(!session.canPublish(token,requested))return;
                 if(engine==null){File directory=new File(getApplicationInfo().nativeLibraryDir);
-                    engine=new DualEngineAnalysis(new UciEngine(directory,DualEngineAnalysis.Role.FULL_RECOMMENDER),new UciEngine(directory,DualEngineAnalysis.Role.FULL_ANALYST));}
+                    UciEngine finder=new UciEngine(directory,DualEngineAnalysis.Role.FULL_RECOMMENDER);
+                    UciEngine analyst=new UciEngine(directory,DualEngineAnalysis.Role.FULL_ANALYST);
+                    int threads=Math.min(Runtime.getRuntime().availableProcessors(),prefs.getInt("engine_threads",2));
+                    android.app.ActivityManager.MemoryInfo memory=new android.app.ActivityManager.MemoryInfo();
+                    ((android.app.ActivityManager)getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(memory);
+                    int safeHash=Math.min(prefs.getInt("engine_hash_mb",256),memory.lowMemory||memory.availMem<1000000000L?32:128);
+                    finder.configure(threads,safeHash,1);analyst.configure(threads,safeHash,3);
+                    engine=new DualEngineAnalysis(finder,analyst);}
                 final DualEngineAnalysis current=engine;
                 UciEngine.Result result=current.find(requested,Math.max(500,Math.min(2000,millis)));
                 main.post(()->{

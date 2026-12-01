@@ -98,6 +98,7 @@ class NativeActivity : ComponentActivity() {
     var capturePrompt by remember { mutableStateOf(false) }
     val capture=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()){ result ->
         if(result.resultCode==Activity.RESULT_OK&&result.data!=null) {
+            model.captureSettings(state.settings)
             context.getSharedPreferences("stockingfish3",Context.MODE_PRIVATE).edit().putBoolean("bot_mode",true).apply()
             context.startForegroundService(Intent(context,OverlayService::class.java).setAction(OverlayService.BEGIN)
                 .putExtra("code",result.resultCode).putExtra("data",result.data).putExtra("white_bottom",state.userWhite))
@@ -179,7 +180,7 @@ class NativeActivity : ComponentActivity() {
         OutlinedTextField(value=positionInput,onValueChange={positionInput=it},label={Text("FEN, PGN, SAN or UCI")},modifier=Modifier.fillMaxWidth())
     }},confirmButton={TextButton(onClick={
         val input=positionInput.trim();val fen=runCatching{ChessPosition.fromFen(input)}.getOrNull()
-        if(fen!=null)model.loadPgn("[SetUp \"1\"]\\n[FEN \"${fen.fen()}\"]\\n*".replace("\\n","\n"))
+        if(fen!=null)model.loadFen(fen.fen())
         else if(input.contains('[')||input.contains("1."))model.loadPgn(input)
         else {val p=ChessPosition.fromFen(state.position);runCatching{p.move(input)}.onSuccess{model.playUci(it.uci())}.onFailure{notice=it.message}}
         showBoard=false
@@ -202,7 +203,7 @@ class NativeActivity : ComponentActivity() {
     val position= remember(state.position){runCatching{ChessPosition.fromFen(state.position)}.getOrNull()}
     var selected by remember(state.position){mutableStateOf<Int?>(null)}
     val colors=MaterialTheme.colorScheme
-    val boardDescription=position?.let { "${if(it.whiteToMove)"White" else "Black"} to move. "+it.board().mapIndexedNotNull{sq,p->if(p=='.')null else "${pieceName(p)} ${ChessPosition.square(sq)}"}.joinToString(", ") }?:"Position uncertain"
+    val boardDescription=position?.let { "${if(it.whiteToMove)"White" else "Black"} to move. "+it.board().toList().mapIndexedNotNull{sq,p->if(p=='.')null else "${pieceName(p)} ${ChessPosition.square(sq)}"}.joinToString(", ") }?:"Position uncertain"
     Canvas(modifier.aspectRatio(1f).clip(RoundedCornerShape(5.dp)).border(1.dp,colors.outline,RoundedCornerShape(5.dp))
         .semantics { contentDescription="Chessboard. $boardDescription. Tap source then destination. Promotion is available by move notation." }
         .pointerInput(state.position,state.userWhite,selected){detectTapGestures{tap->
@@ -248,20 +249,26 @@ private fun pieceName(p:Char)=when(p.lowercaseChar()){'k'->"${if(p.isUpperCase()
     val result=state.live
     val score=result?.score
     val white=score?.whiteCp?:0
-    Column(modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xff17232c)).padding(10.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
-        Text("EVALUATION",color=Color(0xffa7b6bb),style=MaterialTheme.typography.labelSmall)
+    val moverWhite=remember(state.position){runCatching{ChessPosition.fromFen(state.position).whiteToMove}.getOrDefault(true)}
+    val ep=result?.principal()?.let{DeepAnalysis.expected(it,moverWhite)}
+    val forecast=state.forecast
+    val predicted=forecast?.let{DeepAnalysis.outcome(it,moverWhite)}
+    Column(modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xff17232c)).padding(8.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+        Text("WHITE SCORE",color=Color(0xffa7b6bb),style=MaterialTheme.typography.labelSmall)
         Box(Modifier.fillMaxWidth().height(120.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xfff0eadd))) {
             Box(Modifier.fillMaxWidth().fillMaxHeight((.5f-(white/1200f).coerceIn(-.48f,.48f))).align(Alignment.TopCenter).background(Color(0xff273540)))
-            Text(if(score==null)"—" else if(score.label.startsWith("M"))score.label else String.format(Locale.US,"%+.2f",white/100.0),Modifier.align(Alignment.Center).background(Color(0xff17232c)).padding(horizontal=5.dp,vertical=2.dp),color=Color.White,fontFamily=FontFamily.Monospace,style=MaterialTheme.typography.labelLarge)
+            Text(score?.label?:"Unavailable",Modifier.align(Alignment.Center).background(Color(0xff17232c)).padding(horizontal=5.dp,vertical=2.dp),color=Color.White,fontFamily=FontFamily.Monospace,style=MaterialTheme.typography.labelLarge)
         }
-        Text("Move · ${result?.move?:"—"}",color=Color(0xff9bce7b),style=MaterialTheme.typography.labelSmall)
-        Text("EP ${result?.principal()?.let{String.format(Locale.US,"%.3f",DeepAnalysis.expected(it,state.userWhite))}?:"Unavailable"}",color=Color(0xff9bce7b),style=MaterialTheme.typography.labelSmall)
+        val san=result?.let{runCatching{ChessPosition.fromFen(it.fen).san(ChessPosition.fromFen(it.fen).move(it.move))}.getOrDefault("Unavailable")}
+        Text("Best · ${san?:"Unavailable"}",color=Color(0xff9bce7b),style=MaterialTheme.typography.labelMedium)
+        Text("UCI · ${result?.move?:"Unavailable"}",color=Color(0xffcbd8d6),style=MaterialTheme.typography.labelSmall)
         Text(result?.quality?.label?:"Unrated",color=Color(0xffcbd8d6),style=MaterialTheme.typography.labelSmall)
-        val i=result?.principal()
-        Text("D ${i?.depth?:"—"} / S ${i?.seldepth?.takeIf{it>=0}?:"—"}",color=Color(0xffa7b6bb),style=MaterialTheme.typography.labelSmall)
-        Text("NPS ${i?.nps?.takeIf{it>=0}?.let{String.format(Locale.US,"%.1fk",it/1000.0)}?:"—"}",color=Color(0xffa7b6bb),style=MaterialTheme.typography.labelSmall)
-        Text("kNPS ${i?.nps?.takeIf{it>=0}?.let{String.format(Locale.US,"%.3f",it/1000.0)}?:"—"}",color=Color(0xffa7b6bb),style=MaterialTheme.typography.labelSmall)
-        if(score?.label?.startsWith("M")==true)Text(score.label,color=Color(0xffffc257))
+        Text("Predicted after move · ${forecast?.let{DeepAnalysis.label(it,moverWhite)}?:"Unavailable"}",color=Color.White,style=MaterialTheme.typography.labelSmall)
+        Text("Mover EP estimate · ${ep?.let{String.format(Locale.US,"%.3f",it)}?:"Unavailable"}",color=Color(0xffcbd8d6),style=MaterialTheme.typography.labelSmall)
+        Text("EP change · ${if(ep!=null&&predicted!=null)String.format(Locale.US,"%+.3f",predicted-ep) else "Unavailable"}",color=Color(0xffcbd8d6),style=MaterialTheme.typography.labelSmall)
+        Text(DeepAnalysis.statistics(result?.principal()),color=Color(0xffa7b6bb),style=MaterialTheme.typography.labelSmall,fontFamily=FontFamily.Monospace)
+        Text("PV · ${result?.principal()?.pv?:"Unavailable"}",color=Color(0xffcbd8d6),style=MaterialTheme.typography.labelSmall)
+        Text("Scores are measured. EP is an estimate; short searches remain uncertain.",color=Color(0xffa7b6bb),style=MaterialTheme.typography.labelSmall)
     }
 }
 
@@ -294,7 +301,7 @@ private fun pieceName(p:Char)=when(p.lowercaseChar()){'k'->"${if(p.isUpperCase()
     } else {
         OutlinedTextField(value=text,onValueChange={text=it},modifier=Modifier.fillMaxWidth().heightIn(min=90.dp),label={Text("Custom FEN or starting position")},supportingText={Text("Six-field FEN; Chess960 file-letter castling rights supported")})
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick={val p=runCatching{ChessPosition.fromFen(text)}.getOrNull();if(p!=null){model.loadPgn("[SetUp \"1\"]\n[FEN \"${p.fen()}\"]\n*")} }){Text("Load FEN")}
+            OutlinedButton(onClick={runCatching{model.loadFen(text)}}){Text("Load FEN")}
             OutlinedButton(onClick=onBoard){Text("Board")}
         }
         Button(onClick=model::analyzeGame,enabled=!state.busy,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(if(state.busy)"Analyzing every move…" else "Analyze complete game")}
@@ -353,7 +360,9 @@ private fun pieceName(p:Char)=when(p.lowercaseChar()){'k'->"${if(p.isUpperCase()
             SettingToggle("Save local diagnostics",s.diagnostics){s=s.copy(diagnostics=it)}
             Text("Arrow thickness · ${s.arrowWidth.toInt()} px");Slider(s.arrowWidth,{s=s.copy(arrowWidth=it)},valueRange=1f..12f)
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) { OutlinedButton(onClick=onBackup){Text("Export backup")};OutlinedButton(onClick=onRestore){Text("Restore backup")} }
-            OutlinedButton(onClick=onClear,modifier=Modifier.fillMaxWidth()){Text("Clear local games and analyses")}
+            var confirmClear by remember { mutableStateOf(false) }
+            OutlinedButton(onClick={confirmClear=true},modifier=Modifier.fillMaxWidth()){Text("Clear local games and analyses")}
+            if(confirmClear) AlertDialog(onDismissRequest={confirmClear=false},title={Text("Delete local game data?")},text={Text("Games and saved analyses will be deleted. Export a backup first. Preferences remain unchanged.")},confirmButton={TextButton(onClick={confirmClear=false;onClear()}){Text("Delete local data")}},dismissButton={TextButton(onClick={confirmClear=false}){Text("Cancel")}})
             Button(onClick={onSave(s);onClose()},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text("Save settings")}
             TextButton(onClick=onClose){Text("Close")}
         }

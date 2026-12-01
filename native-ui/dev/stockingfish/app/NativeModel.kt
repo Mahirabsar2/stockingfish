@@ -26,6 +26,7 @@ internal data class NativeUiState(
     val userWhite: Boolean = true,
     val status: String = "Move Finder · confirming a local chess position",
     val live: UciEngine.Result? = null,
+    val forecast: UciEngine.Result? = null,
     val reports: List<DeepAnalysis.Report> = emptyList(),
     val selectedPly: Int = 0,
     val gameCount: Int = 0,
@@ -56,11 +57,12 @@ internal class NativeModel(application: Application) : AndroidViewModel(applicat
 
     init {
         viewModelScope.launch {
+            settingsStore.migrate()
             val settings = settingsStore.flow.first()
             val games=database.dao().games()
             state.value = state.value.copy(settings=settings,gameCount=games.size,savedGames=games)
             withContext(Dispatchers.IO){getApplication<Application>().assets.open("openings-v4.tsv").use{OpeningReference.load(it)}}
-            settingsStore.migrate()
+            captureSettings(settings)
             refreshLive()
         }
     }
@@ -75,6 +77,7 @@ internal class NativeModel(application: Application) : AndroidViewModel(applicat
         if(state.value.workspace==Workspace.MOVE_FINDER)refreshLive()
     }
     fun playUci(uci: String) {
+        if(captureOwner || OverlayService.running) return
         val p=try{ChessPosition.fromFen(state.value.position)}catch(_:Exception){return}
         val move=try{p.move(uci)}catch(_:Exception){return}
         cancelSearch();
@@ -85,6 +88,7 @@ internal class NativeModel(application: Application) : AndroidViewModel(applicat
         persistGame(); if(state.value.workspace==Workspace.MOVE_FINDER)refreshLive()
     }
     fun loadPgn(text: String, existingId: Long = 0) {
+        if(captureOwner || OverlayService.running) { state.value=state.value.copy(uncertainty="Stop screen capture before loading a local game"); return }
         cancelSearch()
         try {
             require(text.length<=1_000_000){"PGN exceeds 1 MB"}
@@ -94,21 +98,36 @@ internal class NativeModel(application: Application) : AndroidViewModel(applicat
             persistGame();if(state.value.workspace==Workspace.MOVE_FINDER)refreshLive()
         } catch(error: Exception) { state.value=state.value.copy(uncertainty="PGN rejected: ${error.message ?: "invalid notation"}",status="No position changed") }
     }
+    fun loadFen(fen: String) { loadPgn(PgnGame(ChessPosition.fromFen(fen)).export()) }
+    fun captureSettings(settings: NativeSettings) {
+        getApplication<Application>().getSharedPreferences("stockingfish3",android.content.Context.MODE_PRIVATE).edit()
+            .putInt("engine_time_ms",settings.liveMs).putInt("engine_hash_mb",safeHash(settings))
+            .putInt("engine_threads",settings.threads).putBoolean("diagnostics",settings.diagnostics).apply()
+        SessionLog.enabled(settings.diagnostics)
+    }
     fun exportPgn(): String = game.export()
     fun moveHistory(): List<String> = game.moves.toList()
 
     fun refreshLive() {
         if(captureOwner||OverlayService.running)return
+        cancelSearch()
         val snapshot=state.value.position;val token=generation.incrementAndGet()
-        activeJob?.cancel()
         state.value=state.value.copy(busy=true,live=null,status="Move Finder · searching confirmed position",uncertainty=null)
         activeJob=viewModelScope.launch(Dispatchers.IO) {
             try {
                 operation.withLock {
                     val s=settingsStore.flow.first();val engine=getFinder(s)
                     val result=try{engine.search(snapshot,0,s.liveMs,null)}catch(e:Exception){if(token!=generation.get()||e is CancellationException)throw e;engine.search(snapshot,0,s.liveMs,null)}
-                    if(token==generation.get() && snapshot==state.value.position) withContext(Dispatchers.Main) {
-                        state.value=state.value.copy(live=result,busy=false,status="Confirmed position · Stockfish 19 development build",uncertainty=null)
+                    withContext(Dispatchers.Main) {
+                        if(token==generation.get() && snapshot==state.value.position) state.value=state.value.copy(live=result,busy=false,status="Confirmed position · FULL Stockfish development build",uncertainty=null)
+                    }
+                    if(token==generation.get() && result.move.isNotEmpty()) {
+                        val next=ChessPosition.fromFen(snapshot).let{it.apply(it.move(result.move))}
+                        val deep=getAnalyst(s);deep.setMultiPv(1)
+                        val forecast=deep.search(next.fen(),0,s.deepMs,null)
+                        withContext(Dispatchers.Main) {
+                            if(token==generation.get() && snapshot==state.value.position) state.value=state.value.copy(forecast=forecast)
+                        }
                     }
                 }
             } catch(e: CancellationException) { }
@@ -145,14 +164,22 @@ internal class NativeModel(application: Application) : AndroidViewModel(applicat
     fun saveSettings(settings: NativeSettings) {
         cancelSearch()
         viewModelScope.launch(Dispatchers.IO) {
-            settingsStore.save(settings);val old=finder;finder=null;val analystOld=analyst;analyst=null
-            old?.close();analystOld?.close()
+            operation.withLock {
+                settingsStore.save(settings);captureSettings(settings)
+                finder?.close();analyst?.close();finder=null;analyst=null
+            }
             withContext(Dispatchers.Main){state.value=state.value.copy(settings=settings,status="Settings saved locally; both engines will restart with separate hash tables")}
         }
     }
     fun localExport() { viewModelScope.launch(Dispatchers.IO) { try { val json=LocalBackup.export(database);withContext(Dispatchers.Main){state.value=state.value.copy(status="Sanitized local JSON backup ready",uncertainty=json)} }catch(e:Exception){withContext(Dispatchers.Main){state.value=state.value.copy(uncertainty="Export failed: ${e.message}")} } } }
     fun restoreBackup(json:String) { viewModelScope.launch(Dispatchers.IO){try{LocalBackup.restore(database,json);withContext(Dispatchers.Main){state.value=state.value.copy(gameCount=database.dao().games().size,status="Validated local backup restored")}}catch(e:Exception){withContext(Dispatchers.Main){state.value=state.value.copy(uncertainty="Backup rejected: ${e.message}")} } } }
-    fun clearLocalData() { viewModelScope.launch(Dispatchers.IO){database.withTransaction{database.dao().clearLocalData()};withContext(Dispatchers.Main){game=PgnGame();reportCache.clear();state.value=state.value.copy(gameCount=0,reports=emptyList(),position=ChessPosition.START_FEN,selectedPly=0,status="Local games and analyses cleared",uncertainty=null)} } }
+    fun clearLocalData() {
+        cancelSearch()
+        viewModelScope.launch(Dispatchers.IO) { storage.withLock {
+            database.withTransaction{database.dao().clearLocalData()};gameIds.clear()
+            withContext(Dispatchers.Main) { game=PgnGame();reportCache=mutableListOf();state.value=state.value.copy(gameCount=0,savedGames=emptyList(),reports=emptyList(),plyCount=0,live=null,forecast=null,position=ChessPosition.START_FEN,selectedPly=0,status="Local games and analyses cleared",uncertainty=null) }
+        } }
+    }
 
     private fun safeHash(s:NativeSettings):Int {
         val manager=getApplication<Application>().getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager
@@ -161,7 +188,7 @@ internal class NativeModel(application: Application) : AndroidViewModel(applicat
     }
     private fun getFinder(s:NativeSettings):UciEngine { finder?.let{return it};return UciEngine(lib).also{it.configure(s.threads.coerceAtMost(Runtime.getRuntime().availableProcessors()),safeHash(s),1);finder=it} }
     private fun getAnalyst(s:NativeSettings):UciEngine { analyst?.let{return it};return UciEngine(File(getApplication<Application>().applicationInfo.nativeLibraryDir),DualEngineAnalysis.Role.FULL_ANALYST).also{it.configure(s.threads.coerceAtMost(Runtime.getRuntime().availableProcessors()),safeHash(s),3);analyst=it} }
-    private fun cancelSearch() { generation.incrementAndGet();activeJob?.cancel();finder?.cancel();analyst?.cancel();state.value=state.value.copy(busy=false) }
+    private fun cancelSearch() { generation.incrementAndGet();activeJob?.cancel();finder?.cancel();analyst?.cancel();state.value=state.value.copy(busy=false,live=null,forecast=null) }
     private fun persistGame() { val target=game;val text=target.export();viewModelScope.launch(Dispatchers.IO){try{storage.withLock{
         val id=database.dao().addGame(GameEntity(id=gameIds[target]?:0,pgn=text,variant=if(target.position(0).chess960)"Chess960" else "Standard",updatedAt=System.currentTimeMillis()));gameIds[target]=id
         val rows=database.dao().games();withContext(Dispatchers.Main){state.value=state.value.copy(gameCount=rows.size,savedGames=rows)}
@@ -179,7 +206,7 @@ internal class NativeModel(application: Application) : AndroidViewModel(applicat
         captureOwner=true;cancelSearch()
         viewModelScope.launch(Dispatchers.IO){operation.withLock{finder?.close();analyst?.close();finder=null;analyst=null};withContext(Dispatchers.Main){ready()}}
     }
-    fun captureStopped(){captureOwner=false;state.value=state.value.copy(live=null,status="Capture stopped · local position retained");if(!OverlayService.running)refreshLive()}
+    fun captureStopped(){captureOwner=false;state.value=state.value.copy(live=null,forecast=null,position=game.position(state.value.selectedPly.coerceIn(0,game.moves.size)).fen(),status="Capture stopped · local position retained");if(!OverlayService.running)refreshLive()}
     fun pollCapture() {
         if(!captureOwner&&!OverlayService.running)return
         val result=OverlayService.publicResult
