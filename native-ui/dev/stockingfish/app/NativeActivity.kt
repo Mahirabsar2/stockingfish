@@ -37,6 +37,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -199,38 +200,74 @@ class NativeActivity : ComponentActivity() {
     }
 }
 
+/** Canvas paints once; transparent native nodes provide per-square TalkBack actions. */
 @Composable private fun ChessBoard(state:NativeUiState,modifier:Modifier,onMove:(String)->Unit) {
-    val position= remember(state.position){runCatching{ChessPosition.fromFen(state.position)}.getOrNull()}
+    val position=remember(state.position){runCatching{ChessPosition.fromFen(state.position)}.getOrNull()}
     var selected by remember(state.position){mutableStateOf<Int?>(null)}
+    var promotionMoves by remember(state.position){mutableStateOf<List<ChessPosition.Move>>(emptyList())}
     val colors=MaterialTheme.colorScheme
-    val boardDescription=position?.let { "${if(it.whiteToMove)"White" else "Black"} to move. "+it.board().toList().mapIndexedNotNull{sq,p->if(p=='.')null else "${pieceName(p)} ${ChessPosition.square(sq)}"}.joinToString(", ") }?:"Position uncertain"
-    Canvas(modifier.aspectRatio(1f).clip(RoundedCornerShape(5.dp)).border(1.dp,colors.outline,RoundedCornerShape(5.dp))
-        .semantics { contentDescription="Chessboard. $boardDescription. Tap source then destination. Promotion is available by move notation." }
-        .pointerInput(state.position,state.userWhite,selected){detectTapGestures{tap->
-            val cell=size.width/8f;val col=(tap.x/cell).toInt().coerceIn(0,7);val row=(tap.y/cell).toInt().coerceIn(0,7)
-            val file=if(state.userWhite)col else 7-col;val rank=if(state.userWhite)7-row else row;val sq=rank*8+file
-            val from=selected
-            if(from==null)selected=sq else {
-                val wanted=listOf("${ChessPosition.square(from)}${ChessPosition.square(sq)}q","${ChessPosition.square(from)}${ChessPosition.square(sq)}r","${ChessPosition.square(from)}${ChessPosition.square(sq)}b","${ChessPosition.square(from)}${ChessPosition.square(sq)}n","${ChessPosition.square(from)}${ChessPosition.square(sq)}")
-                val move=position?.legalMoves()?.firstOrNull{it.uci() in wanted};if(move!=null)onMove(move.uci());selected=null
-            }
-        }}) {
-        val pos=position?:return@Canvas;val cell=size.width/8;val board=pos.board()
-        for(row in 0..7)for(col in 0..7){
-            val light=(row+col)%2==0;val rect=Offset(col*cell,row*cell);val squareSize=Size(cell,cell)
-            drawRect(if(light)Color(0xffeee8db) else Color(0xff6e8989),rect,squareSize)
-            val file=if(state.userWhite)col else 7-col;val rank=if(state.userWhite)7-row else row
-            if(col==0)drawContext.canvas.nativeCanvas.drawText("${rank+1}",rect.x+cell*.06f,rect.y+cell*.2f,android.graphics.Paint().apply{color=if(light)0xff6e8989.toInt() else android.graphics.Color.WHITE;textSize=cell*.15f;isAntiAlias=true})
-            if(row==7)drawContext.canvas.nativeCanvas.drawText("${('a'.code+file).toChar()}",rect.x+cell*.82f,rect.y+cell*.96f,android.graphics.Paint().apply{color=if(light)0xff6e8989.toInt() else android.graphics.Color.WHITE;textSize=cell*.15f;isAntiAlias=true})
-            val piece=board[rank*8+file]
-            if(piece!='.') {
-                val paint=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{typeface=android.graphics.Typeface.create("serif",android.graphics.Typeface.BOLD);textAlign=android.graphics.Paint.Align.CENTER;textSize=cell*.72f;color=if(piece.isUpperCase())0xfffffcf4.toInt() else 0xff182733.toInt();setShadowLayer(cell*.025f,0f,cell*.035f,if(piece.isUpperCase())0xff243543.toInt() else 0x44000000)}
-                drawContext.canvas.nativeCanvas.drawText(pieceGlyph(piece),rect.x+cell*.5f,rect.y+cell*.76f,paint)
-            }
-            if(selected==rank*8+file)drawRect(Color(0x8854a889),rect,squareSize)
+    val choose:(Int)->Unit={sq ->
+        val from=selected
+        if(from==null)selected=sq else {
+            val matches=position?.legalMoves()?.filter{it.from==from&&it.to==sq}?:emptyList()
+            if(matches.size>1)promotionMoves=matches else matches.firstOrNull()?.let{onMove(it.uci())}
+            selected=null
         }
-        drawRect(Color(0xff24546a),style=Stroke(width=2.dp.toPx()))
     }
+    val transition=androidx.compose.animation.core.rememberInfiniteTransition(label="recommendation")
+    val phase by transition.animateFloat(initialValue=.55f,targetValue=1f,
+        animationSpec=androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(900),androidx.compose.animation.core.RepeatMode.Reverse),label="arrow opacity")
+    Box(modifier.aspectRatio(1f).clip(RoundedCornerShape(5.dp)).border(1.dp,colors.outline,RoundedCornerShape(5.dp))) {
+        Canvas(Modifier.matchParentSize().semantics { contentDescription="Chessboard. ${if(position?.whiteToMove==true)"White" else "Black"} to move." }) {
+            val pos=position?:return@Canvas;val cell=size.width/8;val board=pos.board()
+            val played=state.reports.getOrNull(state.selectedPly)?.playedUci
+            val recommendation=state.live?.takeIf{it.fen==state.position}?.move
+            val highlighted=if(state.workspace==Workspace.DEEP_GAME_ANALYSIS)played else recommendation
+            val quality=if(state.workspace==Workspace.DEEP_GAME_ANALYSIS)state.reports.getOrNull(state.selectedPly)?.classification?.color else state.live?.quality
+            for(row in 0..7)for(col in 0..7){
+                val file=if(state.userWhite)col else 7-col;val rank=if(state.userWhite)7-row else row
+                val sq=rank*8+file;val rect=Offset(col*cell,row*cell);val squareSize=Size(cell,cell)
+                val light=(rank+file)%2==1
+                drawRect(if(light)Color(0xffece7d9) else Color(0xff718b89),rect,squareSize)
+                if(col==0)drawContext.canvas.nativeCanvas.drawText("${rank+1}",rect.x+cell*.06f,rect.y+cell*.2f,android.graphics.Paint().apply{color=if(light)0xff426363.toInt() else android.graphics.Color.WHITE;textSize=cell*.15f;isAntiAlias=true})
+                if(row==7)drawContext.canvas.nativeCanvas.drawText("${('a'.code+file).toChar()}",rect.x+cell*.82f,rect.y+cell*.96f,android.graphics.Paint().apply{color=if(light)0xff426363.toInt() else android.graphics.Color.WHITE;textSize=cell*.15f;isAntiAlias=true})
+                val target=highlighted?.takeIf{it.length>=4}?.substring(2,4)==ChessPosition.square(sq)
+                val tint=quality?.let{Color(it.color)}?:Color(0xff81b44a)
+                if(target) {
+                    drawRect(tint.copy(alpha=.30f),rect,squareSize)
+                    drawRect(tint,rect,squareSize,style=Stroke(AnalysisStyle.borderWidth(cell)))
+                }
+                val piece=board[sq]
+                if(piece!='.') {
+                    val paint=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{typeface=android.graphics.Typeface.create("serif",android.graphics.Typeface.BOLD);textAlign=android.graphics.Paint.Align.CENTER;textSize=cell*.72f;color=if(piece.isUpperCase())0xfffffcf4.toInt() else 0xff182733.toInt();setShadowLayer(cell*.025f,0f,cell*.035f,if(piece.isUpperCase())0xff243543.toInt() else 0x44000000)}
+                    if(target&&quality!=null)paint.color=quality.color
+                    drawContext.canvas.nativeCanvas.drawText(pieceGlyph(piece),rect.x+cell*.5f,rect.y+cell*.76f,paint)
+                }
+                if(selected==sq)drawRect(Color(0x8854a889),rect,squareSize)
+            }
+            if(!state.settings.minimal&&highlighted!=null&&highlighted.length>=4){
+                fun center(square:Int):Offset {val file=square%8;val rank=square/8;return Offset((if(state.userWhite)file else 7-file)*cell+cell/2,(if(state.userWhite)7-rank else rank)*cell+cell/2)}
+                val a=center(ChessPosition.parseSquare(highlighted.substring(0,2)));val b=center(ChessPosition.parseSquare(highlighted.substring(2,4)))
+                val delta=b-a;val length=delta.getDistance()
+                if(length>0){val unit=delta/length;val end=b-unit*(cell*.16f);val arrowColor=(quality?.let{Color(it.color)}?:Color(0xff81b44a)).copy(alpha=if(state.settings.reducedMotion)1f else phase)
+                    val width=state.settings.arrowWidth*cell/48f
+                    drawLine(arrowColor,a,end,width,cap=androidx.compose.ui.graphics.StrokeCap.Round)
+                    val side=Offset(-unit.y,unit.x);val head=cell*.21f
+                    drawLine(arrowColor,end,end-unit*head+side*head*.55f,width,cap=androidx.compose.ui.graphics.StrokeCap.Round)
+                    drawLine(arrowColor,end,end-unit*head-side*head*.55f,width,cap=androidx.compose.ui.graphics.StrokeCap.Round)
+                }
+            }
+        }
+        Column(Modifier.matchParentSize()) { for(row in 0..7) Row(Modifier.weight(1f).fillMaxWidth()) { for(col in 0..7) {
+            val file=if(state.userWhite)col else 7-col;val rank=if(state.userWhite)7-row else row;val sq=rank*8+file
+            val piece=position?.board()?.get(sq)?:'.'
+            SquareAction(ChessPosition.square(sq),if(piece=='.')"Empty" else pieceName(piece),selected==sq,Modifier.weight(1f).fillMaxHeight()){choose(sq)}
+        } } }
+    }
+    if(promotionMoves.isNotEmpty())AlertDialog(onDismissRequest={promotionMoves=emptyList()},title={Text("Choose promotion")},text={Column{promotionMoves.forEach{move->TextButton(onClick={onMove(move.uci());promotionMoves=emptyList()},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(pieceName(if(position?.whiteToMove==true)move.promotion.uppercaseChar() else move.promotion))}}}},confirmButton={TextButton(onClick={promotionMoves=emptyList()}){Text("Cancel")}})
+}
+@Composable private fun SquareAction(square:String,piece:String,selected:Boolean,modifier:Modifier,onClick:()->Unit) {
+    Box(modifier.clickable(role=Role.Button,onClickLabel=if(selected)"Deselect $square" else "Select $square",onClick=onClick).semantics { contentDescription="$piece, $square${if(selected)", selected" else ""}" })
 }
 private fun pieceGlyph(p:Char)=when(p.lowercaseChar()){'k'->"♚";'q'->"♛";'r'->"♜";'b'->"♝";'n'->"♞";'p'->"♟";else->"?"}
 private fun pieceName(p:Char)=when(p.lowercaseChar()){'k'->"${if(p.isUpperCase())"White" else "Black"} king";'q'->"${if(p.isUpperCase())"White" else "Black"} queen";'r'->"${if(p.isUpperCase())"White" else "Black"} rook";'b'->"${if(p.isUpperCase())"White" else "Black"} bishop";'n'->"${if(p.isUpperCase())"White" else "Black"} knight";'p'->"${if(p.isUpperCase())"White" else "Black"} pawn";else->"Piece"}

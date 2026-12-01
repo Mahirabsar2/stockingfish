@@ -46,7 +46,7 @@ abstract class LocalDatabase : RoomDatabase() {
 }
 
 data class NativeSettings(
-    val liveMs: Int = 1000, val deepMs: Int = 5000, val threads: Int = 2, val hashMb: Int = 128,
+    val liveMs: Int = 1000, val deepMs: Int = 5000, val threads: Int = 2, val hashMb: Int = 256,
     val theme: String = "System", val speech: Boolean = false, val speechRate: Float = 1f,
     val verbose: Boolean = false, val minimal: Boolean = false, val arrowWidth: Float = 4f,
     val reducedMotion: Boolean = false, val diagnostics: Boolean = true
@@ -55,7 +55,7 @@ class SettingsStore(private val context: Context) {
     private val data get() = context.preferencesDataStore
     val flow: Flow<NativeSettings> = data.data.map { p ->
         NativeSettings(p[intPreferencesKey("move_finder_ms")] ?: 1000, p[intPreferencesKey("deep_analysis_ms")] ?: 5000,
-            p[intPreferencesKey("threads")] ?: 2, p[intPreferencesKey("hash_mb")] ?: 128,
+            p[intPreferencesKey("threads")] ?: 2, p[intPreferencesKey("hash_mb")] ?: 256,
             p[stringPreferencesKey("theme")] ?: "System", p[booleanPreferencesKey("speech")] ?: false,
             p[floatPreferencesKey("speech_rate")] ?: 1f, p[booleanPreferencesKey("verbose")] ?: false,
             p[booleanPreferencesKey("minimal")] ?: false, p[floatPreferencesKey("arrow_width")] ?: 4f,
@@ -94,7 +94,7 @@ object LocalBackup {
         val games=JSONArray()
         for(g in db.dao().games()) {
             val reports=JSONArray()
-            for(r in db.dao().reports(g.id)) reports.put(JSONObject(r.reportJson))
+            for(r in db.dao().reports(g.id)) reports.put(JSONObject(r.reportJson).put("ply",r.ply))
             games.put(JSONObject().put("pgn",g.pgn).put("variant",g.variant).put("reports",reports))
         }
         return JSONObject().put("format","stockingfish-local").put("version",1).put("games",games).toString(2)
@@ -106,9 +106,29 @@ object LocalBackup {
         val rows=root.getJSONArray("games"); require(rows.length()<=500) { "Backup limit: 500 games" }
         val validated=(0 until rows.length()).map { index ->
             val row=rows.getJSONObject(index); val game=PgnGame.parse(row.getString("pgn"))
-            GameEntity(pgn=game.export(),variant=if(game.position(0).chess960) "Chess960" else "Standard",updatedAt=System.currentTimeMillis())
+            val entity=GameEntity(pgn=game.export(),variant=if(game.position(0).chess960) "Chess960" else "Standard",updatedAt=System.currentTimeMillis())
+            val reports=row.optJSONArray("reports")?:JSONArray()
+            require(reports.length()<=game.moves.size) { "Too many analysis reports" }
+            val used=mutableSetOf<Int>()
+            val analyses=(0 until reports.length()).map { reportIndex ->
+                val report=reports.getJSONObject(reportIndex)
+                val ply=report.optInt("ply",reportIndex)
+                require(ply in game.moves.indices && used.add(ply)) { "Invalid or duplicate analysis ply" }
+                require(report.getString("uci")==game.moves[ply]) { "Analysis does not match game" }
+                require(report.getString("classification") in setOf("Brilliant","Great","Best","Excellent","Good","Book","Inaccuracy","Mistake","Miss","Blunder")) { "Unknown classification" }
+                for(key in listOf("before","after","best","loss")) {
+                    val value=report.getDouble(key)
+                    require(value.isFinite()&&value in 0.0..1.0) { "Invalid Expected Points" }
+                }
+                require(report.toString().length<=100_000) { "Analysis report too large" }
+                AnalysisEntity(gameId=0,ply=ply,reportJson=report.put("ply",ply).toString())
+            }
+            entity to analyses
         }
-        // Validate the complete import before appending; existing games are never silently deleted.
-        db.withTransaction { validated.forEach { db.dao().addGame(it) } }
+        // Validate every game/report first; append all rows atomically without deleting existing data.
+        db.withTransaction { validated.forEach { (game,reports) ->
+            val id=db.dao().addGame(game)
+            db.dao().addReports(reports.map{it.copy(gameId=id)})
+        } }
     }
 }

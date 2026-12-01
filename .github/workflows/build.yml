@@ -45,6 +45,9 @@ jobs:
         run: bash tools/build-400.sh
       - name: Compile native Compose release
         run: gradle --no-daemon :app:assembleRelease :app:testDebugUnitTest --stacktrace
+      - name: Show executed unit-test diagnostics on failure
+        if: failure()
+        run: find app/build/test-results -name '*.xml' -type f -exec cat {} \; || true
       - name: Create matching committed-only source archive
         run: python3 tools/source-archive.py dist/stockingfish-4.0.0-source.zip
       - name: Sign release APK using existing identity

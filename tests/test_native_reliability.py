@@ -28,5 +28,16 @@ class NativeReliability(unittest.TestCase):
         self.assertIn('EP change', text)
         self.assertIn('DeepAnalysis.statistics(result?.principal())', text)
 
+    def test_storage_restores_analysis_rows_and_baseline(self):
+        text = (ROOT / 'native-ui/dev/stockingfish/app/LocalStore.kt').read_text()
+        restore = text.split('suspend fun restore(', 1)[1]
+        self.assertTrue('addReports' in restore, 'restore must retain analysis rows')
+        self.assertTrue('val hashMb: Int = 256' in text, 'requested 256 MB baseline')
+
+    def test_canvas_exposes_individual_accessible_square_actions(self):
+        text = (ROOT / 'native-ui/dev/stockingfish/app/NativeActivity.kt').read_text()
+        for marker in ['SquareAction', 'Role.Button', 'promotionMoves', 'drawLine', 'reducedMotion']:
+            self.assertTrue(marker in text, marker)
+
 if __name__ == '__main__':
     unittest.main()
