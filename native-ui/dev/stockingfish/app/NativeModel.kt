@@ -195,12 +195,8 @@ internal class NativeModel(application: Application) : AndroidViewModel(applicat
     }}catch(e:Exception){withContext(Dispatchers.Main){state.value=state.value.copy(uncertainty="Game save failed: ${e.message}")}}} }
     private suspend fun persistReport(g:PgnGame,r:DeepAnalysis.Report) { storage.withLock {
         val dao=database.dao();val id=gameIds[g]?:dao.addGame(GameEntity(pgn=g.export(),variant=if(g.position(0).chess960)"Chess960" else "Standard",updatedAt=System.currentTimeMillis())).also{gameIds[g]=it}
-        val json=JSONObject().put("move",r.playedSan).put("uci",r.playedUci).put("classification",r.classification.label)
-            .put("reason",r.reason).put("rating",r.rating).put("ratingSystem",r.ratingSystem).put("before",r.epBefore)
-            .put("after",r.epAfter).put("best",r.epBest).put("loss",r.loss).put("uncertain",r.uncertain)
-            .put("depth",r.stats?.depth ?: JSONObject.NULL).put("seldepth",r.stats?.seldepth ?: JSONObject.NULL)
-            .put("nodes",r.stats?.nodes ?: JSONObject.NULL).put("nps",r.stats?.nps ?: JSONObject.NULL).toString()
-        dao.addReports(listOf(AnalysisEntity(gameId=id,ply=r.ply,reportJson=json)))
+        val json=JSONObject(r.data()).toString()
+        dao.saveReport(AnalysisEntity(gameId=id,ply=r.ply,reportJson=json))
     } }
     fun capturePreparing(ready:()->Unit) {
         captureOwner=true;cancelSearch()

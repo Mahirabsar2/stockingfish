@@ -313,7 +313,11 @@ public final class OverlayService extends Service {
         boolean need=changed||!analyzingFen.equals(next);
         fen=next;hasConfirmed=true;liveDisplay.confirm(SystemClock.elapsedRealtime());
         status="Confirmed · "+(state.position.whiteToMove?"White":"Black")+" to move";
-        if(need){
+        if(!UciEngine.shouldGuide(state.position.whiteToMove,whiteBottom)) {
+            session.invalidate();cancelEngine();analyzingFen="";
+            if(cache!=null)retainedAnalysis=cache;
+            cache=null;engineStatus="Opponent's turn · tracking silently";
+        } else if(need){
             long token=session.confirm(fen);cancelEngine();analyzingFen=fen;
             if(cache!=null&&cache.principal()!=null&&cache.fen.equals(fen))engineStatus="Two Full Stockfish 19 engines · verified current position";
             else{if(cache!=null)retainedAnalysis=cache;cache=null;engineStatus="Full Stockfish 19 · recommending; second Full analysis pending";analyze(fen,token);}
@@ -340,7 +344,8 @@ public final class OverlayService extends Service {
             catch(Exception error){main.post(()->softUncertain("Theme learning unavailable: "+shortError(error)));}});}catch(RejectedExecutionException ignored){}
     }
     private void softUncertain(String text){
-        liveDisplay.softFailure();status=text;
+        // Keep legal history for recovery, never a current recommendation on an uncertain frame.
+        hasConfirmed=false;analyzingFen="";liveDisplay.changed();session.invalidate();cancelEngine();status=text;
         if(!text.equals(lastLoggedStatus)){SessionLog.add("SCAN",text);lastLoggedStatus=text;}
         publish();
     }
@@ -361,7 +366,7 @@ public final class OverlayService extends Service {
                     int threads=Math.min(Runtime.getRuntime().availableProcessors(),prefs.getInt("engine_threads",2));
                     android.app.ActivityManager.MemoryInfo memory=new android.app.ActivityManager.MemoryInfo();
                     ((android.app.ActivityManager)getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(memory);
-                    int safeHash=Math.min(prefs.getInt("engine_hash_mb",256),memory.lowMemory||memory.availMem<1000000000L?32:128);
+                    int safeHash=Math.min(prefs.getInt("engine_hash_mb",256),memory.lowMemory||memory.availMem<1000000000L?32:memory.availMem<1800000000L?128:256);
                     finder.configure(threads,safeHash,1);analyst.configure(threads,safeHash,3);
                     engine=new DualEngineAnalysis(finder,analyst);}
                 final DualEngineAnalysis current=engine;
@@ -394,7 +399,8 @@ public final class OverlayService extends Service {
     private String shortError(Throwable error){String message=error.getMessage();if(message==null)message=error.getClass().getSimpleName();return message.length()>100?message.substring(0,100):message;}
     private void publish(){
         long now=SystemClock.elapsedRealtime();
-        boolean show=allowed()&&hasConfirmed&&liveDisplay.moveVisible(now)&&cache!=null&&cache.principal()!=null&&cache.fen.equals(fen);
+        boolean userTurn=hasConfirmed&&UciEngine.shouldGuide(ChessPosition.fromFen(fen).whiteToMove,whiteBottom);
+        boolean show=allowed()&&hasConfirmed&&userTurn&&liveDisplay.moveVisible(now)&&cache!=null&&cache.principal()!=null&&cache.fen.equals(fen);
         publicStatus=status+"\n"+engineStatus+(prefs!=null&&prefs.getBoolean("exact_colors",false)&&!trustedOverlay?"\nExact colors need the optional accessibility service":"");
         publicResult=show?cache:null;publicConfidence=show?confidence:0;
         publicFen=allowed()&&hasConfirmed?fen:"";publicWhiteBottom=whiteBottom;

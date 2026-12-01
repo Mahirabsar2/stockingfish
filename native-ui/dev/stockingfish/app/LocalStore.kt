@@ -26,6 +26,8 @@ interface LocalDao {
     @Query("SELECT * FROM analyses WHERE gameId=:id ORDER BY ply") suspend fun reports(id: Long): List<AnalysisEntity>
     @Insert suspend fun addReports(rows: List<AnalysisEntity>)
     @Query("DELETE FROM analyses WHERE gameId=:id") suspend fun deleteReports(id: Long)
+    @Query("DELETE FROM analyses WHERE gameId=:id AND ply=:ply") suspend fun deleteReport(id: Long, ply: Int)
+    @Transaction suspend fun saveReport(row: AnalysisEntity) { deleteReport(row.gameId,row.ply); addReports(listOf(row)) }
     @Query("DELETE FROM games") suspend fun deleteGames()
     @Query("DELETE FROM analyses") suspend fun deleteAnalyses()
     @Transaction suspend fun replaceReports(id: Long, rows: List<AnalysisEntity>) { deleteReports(id); addReports(rows) }
