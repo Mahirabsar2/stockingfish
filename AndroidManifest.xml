@@ -5,7 +5,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <application android:label="Stockingfish" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:theme="@style/AppTheme" android:allowBackup="false" android:debuggable="false" android:extractNativeLibs="true" android:usesCleartextTraffic="false" android:supportsRtl="true">
+    <application android:label="Stockingfish" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:theme="@style/AppTheme" android:allowBackup="false" android:extractNativeLibs="true" android:usesCleartextTraffic="false" android:supportsRtl="true">
         <activity android:name="dev.stockingfish.app.NativeActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

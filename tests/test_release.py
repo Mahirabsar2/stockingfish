@@ -21,7 +21,8 @@ class SourceContract(unittest.TestCase):
         self.assertNotIn('android.permission.INTERNET', permissions)
         self.assertNotIn('android.permission.MANAGE_EXTERNAL_STORAGE', permissions)
         self.assertIn('android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION', permissions)
-        self.assertEqual(manifest.find('application').attrib[A + 'debuggable'], 'false')
+        # Gradle assigns debuggability per build variant; hardcoding it fails release lint.
+        self.assertNotIn(A + 'debuggable', manifest.find('application').attrib)
 
     def test_accessibility_scope(self):
         config = ET.parse(ROOT / 'res/xml/chessbot_accessibility.xml').getroot()
