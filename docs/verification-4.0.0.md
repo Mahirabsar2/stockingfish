@@ -18,6 +18,13 @@ The user requested inline continuation, no subagents, an actual signed APK and m
 - `OpeningCompiler` replayed **3,865 CC0 ECO lines**, indexing **8,243 legal position/move references** from pinned lichess-org/chess-openings commit `48a8c0e733facfdc9a3723fe882e51ec28014074`. No move is Book merely because it is early.
 - Gradle executable starts only with a project-local `GRADLE_USER_HOME` and native integrations disabled on this Android host. Installed Gradle 9.9.3 is not the pinned 8.11.1 Android build toolchain; CI native application compilation remains required.
 
+## Release continuation: executed checks and fixes
+
+- Continued inline without subagents from `ff32a63` on `release/4.0.0`. Available numbered-chat excerpts and the approved native design/plan were recovered; full transcripts remain unavailable.
+- Actions run `46698288571` failed `lintVitalRelease` because the source manifest hardcoded `android:debuggable`. A focused regression first failed on that attribute. Removed it so Gradle selects the build-variant flag; all **12 release source contracts passed**. Commit `2956057` preserved the fix. The final APK flag must still be inspected.
+- Fresh local `tools/test.sh` passed: **35 core, 2,900 native core, 12 deep pipeline, 30 UI, 36 theme calibration, 51 analysis/log, 29 dual-engine, 8 UCI, 21 live tracking, 30 rendering and 151,319 pixel/memory assertions**. Native source contracts **5/5 + 4/4** and setup regressions **42/42** also passed (`build/resume-regressions.log`).
+- Actions run `46701283096` successfully compiled the release application, then executed six Robolectric storage tests. Five passed (backup/restore, invalid restore atomicity, Room migration and defaults). `settingsMigrationDoesNotOverwriteNativeValues` failed: expected deep budget `12000`, got `5000`. Root cause: first-run legacy migration called `save(NativeSettings(...))`, overwriting native values with defaults. Replaced that call with an atomic DataStore edit that fills only a missing live budget and records migration. The existing failing test remains unchanged; its green result is pending the next CI run.
+
 ## Open release gates
 
 No signed 4.0.0 APK has yet been built. Compose compilation, capture UI handoff, reliable migration/backup tests, final full regression, Actions signing/artifact verification, public delivery and installed-device/manual testing remain open. Exact user-supplied Classic/Deep Sea fixtures are not available as workspace files. Rust benefit has not been established; no decorative Rust module was added. Perspective/occlusion/theme universality is not claimed. Short-search classifications explicitly report uncertainty; rating-aware EP is an uncalibrated transparent approximation, never exact Chess.com parity.

@@ -82,10 +82,15 @@ class SettingsStore(private val context: Context, private val test: Boolean = fa
     }
     suspend fun migrate() {
         val migrated=booleanPreferencesKey("legacy_migrated")
-        if(data.data.first()[migrated] == true) return
         val old=context.getSharedPreferences("stockingfish3",Context.MODE_PRIVATE)
-        save(NativeSettings(liveMs=old.getInt("engine_time_ms",1000).coerceIn(500,2000)))
-        data.edit { it[migrated]=true }
+        // Migrate atomically, filling only missing values. A saved native configuration wins.
+        data.edit { p ->
+            if(p[migrated] != true) {
+                val live=intPreferencesKey("move_finder_ms")
+                if(p[live] == null) p[live]=old.getInt("engine_time_ms",1000).coerceIn(500,2000)
+                p[migrated]=true
+            }
+        }
     }
 }
 
