@@ -32,7 +32,7 @@ public final class DualEngineAnalysisTests {
         public void close() { closed = true; }
     }
     private static Script full() { return new Script("Stockfish 19", result(FEN, "f1c4", 80, 14, info("f1c4", 80, 14, 1))); }
-    private static Script lite(UciEngine.Result... results) { return new Script("Stockfish 19 Lite", results); }
+    private static Script lite(UciEngine.Result... results) { return new Script("Stockfish 19", results); }
     private static void fails(DualEngineAnalysis analysis, String why) throws Exception {
         try { analysis.analyze(FEN, 16, 900); throw new AssertionError(why); }
         catch (IOException | CancellationException expected) { check(true, why); }
@@ -44,7 +44,7 @@ public final class DualEngineAnalysisTests {
             UciEngine.Result out = dual.analyze(FEN, 16, 900);
             check(out.move.equals("f1c4"), "never replace Full's recommendation with Lite's preferred move");
             check(out.score.whiteCp == 35 && out.recommendationScore.whiteCp == 80, "candidate-specific Lite eval; Full eval retained separately");
-            check(out.quality == AnalysisStyle.Quality.EXCELLENT, "grade candidate before it is played");
+            check(out.quality == AnalysisStyle.Quality.GOOD, "EP classification uses mover-perspective expected points");
             check(out.verification != null && out.verification.lossCp == 15, "same-depth Lite loss stored");
             check(primary.calls.get(0).contains("|16|null"), "Full never Elo-limited");
             check(verifier.calls.size() == 1 && verifier.calls.get(0).contains("|16|null"), "Lite maximum strength, same FEN");
@@ -54,12 +54,13 @@ public final class DualEngineAnalysisTests {
                 result(FEN, "f1c4", 20, 12, info("f1c4", 20, 12, 1)));
         UciEngine.Result out = new DualEngineAnalysis(full(), forced).analyze(FEN, 16, 900);
         check(out.verification.forced && forced.calls.get(1).endsWith("|12|f1c4"), "force exact candidate at baseline depth");
-        check(out.score.whiteCp == 20 && out.verification.lossCp == 30 && out.quality == AnalysisStyle.Quality.EXCELLENT, "forced candidate grade and eval");
+        check(out.score.whiteCp == 20 && out.verification.lossCp == 30 && out.quality == AnalysisStyle.Quality.INACCURACY, "forced candidate grade and eval");
         fails(new DualEngineAnalysis(full(), lite()), "Lite failure cannot publish unverified Full result");
         fails(new DualEngineAnalysis(full(), lite(result(ChessPosition.START_FEN, "e2e4", 20, 12))), "mismatched FEN rejected");
-        fails(new DualEngineAnalysis(full(), lite(result(FEN, "f1b5", 50, 12, info("f1b5", 50, 12, 1)),
-                result(FEN, "f1c4", 20, 11, info("f1c4", 20, 11, 1)))), "shallow forced search rejected");
-        fails(new DualEngineAnalysis(full(), new Script("Stockfish 19", result(FEN, "f1c4", 20, 12))), "wrong verifier identity rejected");
+        UciEngine.Result differentDepth = new DualEngineAnalysis(full(), lite(result(FEN, "f1b5", 50, 12, info("f1b5", 50, 12, 1)),
+                result(FEN, "f1c4", 20, 11, info("f1c4", 20, 11, 1)))).analyze(FEN, 16, 900);
+        check(differentDepth.depth == 11, "time-only forced search reports actual depth without imposing a depth cap");
+        fails(new DualEngineAnalysis(full(), new Script("Stockfish 19 Dev 20261130-1214", result(FEN, "f1c4", 20, 12))), "wrong verifier identity rejected");
         fails(new DualEngineAnalysis(new Script("Stockfish 19 Lite", result(FEN, "f1c4", 20, 12, info("f1c4", 20, 12, 1))), lite()), "Lite cannot impersonate Full");
         fails(new DualEngineAnalysis(full(), lite(result(FEN, "f1b5", 999, 12, info("f1b5", 50, 12, 1)))), "baseline score must belong to its chosen move");
         Script canceled = full(); Script unused = lite(); DualEngineAnalysis dual = new DualEngineAnalysis(canceled, unused);
@@ -72,11 +73,11 @@ public final class DualEngineAnalysisTests {
         Script blackFull = new Script("Stockfish 19", result(black.fen(), "g8f6", -80, 14, info("g8f6", -80, 14, 1)));
         Script blackLite = lite(result(black.fen(), "f8c5", -50, 12, info("f8c5", -50, 12, 1), info("g8f6", -35, 12, 2)));
         out = new DualEngineAnalysis(blackFull, blackLite).analyze(black.fen(), 16, 900);
-        check(out.score.whiteCp == -35 && out.verification.lossCp == 15 && out.quality == AnalysisStyle.Quality.EXCELLENT, "Black perspective converted exactly once");
+        check(out.score.whiteCp == -35 && out.verification.lossCp == 15 && out.quality == AnalysisStyle.Quality.GOOD, "Black perspective converted exactly once into EP");
         out = new DualEngineAnalysis(full(), lite(result(FEN, "f1c4", 150, 12, info("f1c4", 150, 12, 1)))).analyze(FEN, 16, 900);
-        check(out.quality == AnalysisStyle.Quality.BEST, "missing runner cannot manufacture Great");
+        check(out.quality == AnalysisStyle.Quality.BEST, "exact equality remains Best without special evidence");
         out = new DualEngineAnalysis(full(), lite(result(FEN, "f1c4", 150, 12, info("f1c4", 150, 12, 1), info("f1b5", 0, 12, 2)))).analyze(FEN, 16, 900);
-        check(out.quality == AnalysisStyle.Quality.GREAT, "same-depth alternative gap can earn Great");
+        check(out.quality == AnalysisStyle.Quality.BEST, "ordinary EP classification does not manufacture Great");
         check(AnalysisStyle.verified(POSITION, "f1c4", "f1c4", "f1c4", 150, 150, 0, 10) == AnalysisStyle.Quality.GREAT, "top move, large searched gap");
         check(AnalysisStyle.verified(POSITION, "f1c4", "f1c4", "f1c4", 50, -250, 0, 12) == AnalysisStyle.Quality.BLUNDER, "poor candidates never Brilliant");
         check(AnalysisStyle.verified(POSITION, "f1c4", "f1c4", "f1c4", 0, -50, 0, 12) == AnalysisStyle.Quality.GOOD, "50 cp boundary");

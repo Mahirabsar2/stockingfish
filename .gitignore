@@ -20,3 +20,22 @@ local.properties
 # Native release artifacts live in GitHub Releases, never in source commits.
 /native/arm64-v8a/*.so
 # Vendored pretrained NNUE is required corresponding source input.
+
+# Project-local setup backups and private/runtime state
+/.setup/
+/.venv/
+__pycache__/
+*.pyc
+.claude/settings.local.json
+.env
+.env.*
+secrets/
+**/.obsidian/workspace.json
+**/.obsidian/workspace-mobile.json
+**/.obsidian/plugins/
+.trash/
+*.sync-conflict-*
+/vendor/stockfish-400/src/*.nnue
+/.gradle/
+/app/build/
+*.part

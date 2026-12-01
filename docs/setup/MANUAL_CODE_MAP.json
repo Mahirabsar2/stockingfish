@@ -1,0 +1,3719 @@
+{
+  "kind": "manual-lexical-map-not-graphify",
+  "scope": "src/dev/stockingfish/app",
+  "source_fingerprint": "76e8b2835d1f61936c5c31a37c2b78c5cbeb3788ce8c9297902c2e34a78029e6",
+  "nodes": [
+    {
+      "name": "AnalysisStyle",
+      "path": "src/dev/stockingfish/app/AnalysisStyle.java",
+      "line": 4
+    },
+    {
+      "name": "BoardGeometry",
+      "path": "src/dev/stockingfish/app/BoardGeometry.java",
+      "line": 6
+    },
+    {
+      "name": "BoardPreview",
+      "path": "src/dev/stockingfish/app/BoardPreview.java",
+      "line": 11
+    },
+    {
+      "name": "BoardRecognizer",
+      "path": "src/dev/stockingfish/app/BoardRecognizer.java",
+      "line": 12
+    },
+    {
+      "name": "ChessBotAccessibilityService",
+      "path": "src/dev/stockingfish/app/ChessBotAccessibilityService.java",
+      "line": 8
+    },
+    {
+      "name": "ChessPosition",
+      "path": "src/dev/stockingfish/app/ChessPosition.java",
+      "line": 6
+    },
+    {
+      "name": "ClassificationRaster",
+      "path": "src/dev/stockingfish/app/ClassificationRaster.java",
+      "line": 4
+    },
+    {
+      "name": "ControlPanel",
+      "path": "src/dev/stockingfish/app/ControlPanel.java",
+      "line": 18
+    },
+    {
+      "name": "DeepAnalysis",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "line": 8
+    },
+    {
+      "name": "DualEngineAnalysis",
+      "path": "src/dev/stockingfish/app/DualEngineAnalysis.java",
+      "line": 8
+    },
+    {
+      "name": "FrameTiles",
+      "path": "src/dev/stockingfish/app/FrameTiles.java",
+      "line": 4
+    },
+    {
+      "name": "GameTracker",
+      "path": "src/dev/stockingfish/app/GameTracker.java",
+      "line": 6
+    },
+    {
+      "name": "HighlightLayer",
+      "path": "src/dev/stockingfish/app/OverlayViews.java",
+      "line": 12
+    },
+    {
+      "name": "LiveDisplayState",
+      "path": "src/dev/stockingfish/app/LiveDisplayState.java",
+      "line": 4
+    },
+    {
+      "name": "MainActivity",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "line": 36
+    },
+    {
+      "name": "MemoryPolicy",
+      "path": "src/dev/stockingfish/app/MemoryPolicy.java",
+      "line": 4
+    },
+    {
+      "name": "NativeEnginePipe",
+      "path": "src/dev/stockingfish/app/NativeEnginePipe.java",
+      "line": 6
+    },
+    {
+      "name": "OpeningReference",
+      "path": "src/dev/stockingfish/app/OpeningReference.java",
+      "line": 6
+    },
+    {
+      "name": "OverlayCompositor",
+      "path": "src/dev/stockingfish/app/OverlayCompositor.java",
+      "line": 4
+    },
+    {
+      "name": "OverlayService",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "line": 23
+    },
+    {
+      "name": "PgnGame",
+      "path": "src/dev/stockingfish/app/PgnGame.java",
+      "line": 6
+    },
+    {
+      "name": "PieceSilhouette",
+      "path": "src/dev/stockingfish/app/PieceSilhouette.java",
+      "line": 6
+    },
+    {
+      "name": "SessionLog",
+      "path": "src/dev/stockingfish/app/SessionLog.java",
+      "line": 12
+    },
+    {
+      "name": "SessionState",
+      "path": "src/dev/stockingfish/app/SessionState.java",
+      "line": 4
+    },
+    {
+      "name": "StableGate",
+      "path": "src/dev/stockingfish/app/StableGate.java",
+      "line": 4
+    },
+    {
+      "name": "ThemeTemplates",
+      "path": "src/dev/stockingfish/app/ThemeTemplates.java",
+      "line": 11
+    },
+    {
+      "name": "UciEngine",
+      "path": "src/dev/stockingfish/app/UciEngine.java",
+      "line": 7
+    },
+    {
+      "name": "UiKit",
+      "path": "src/dev/stockingfish/app/UiKit.java",
+      "line": 22
+    },
+    {
+      "name": "UiState",
+      "path": "src/dev/stockingfish/app/UiState.java",
+      "line": 4
+    },
+    {
+      "name": "ViewportTransform",
+      "path": "src/dev/stockingfish/app/ViewportTransform.java",
+      "line": 4
+    }
+  ],
+  "edges": [
+    {
+      "from": "AnalysisStyle",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/AnalysisStyle.java",
+      "lines": [
+        53
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "AnalysisStyle",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/AnalysisStyle.java",
+      "lines": [
+        65
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "AnalysisStyle",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/AnalysisStyle.java",
+      "lines": [
+        76
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "AnalysisStyle",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/AnalysisStyle.java",
+      "lines": [
+        82
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "AnalysisStyle",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/AnalysisStyle.java",
+      "lines": [
+        84
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "AnalysisStyle",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/AnalysisStyle.java",
+      "lines": [
+        85
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "AnalysisStyle",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/AnalysisStyle.java",
+      "lines": [
+        93
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "AnalysisStyle",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/AnalysisStyle.java",
+      "lines": [
+        110
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "AnalysisStyle",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/AnalysisStyle.java",
+      "lines": [
+        111
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "AnalysisStyle",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/AnalysisStyle.java",
+      "lines": [
+        123
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "AnalysisStyle",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/AnalysisStyle.java",
+      "lines": [
+        126
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "AnalysisStyle",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/AnalysisStyle.java",
+      "lines": [
+        127
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "AnalysisStyle",
+      "to": "ClassificationRaster",
+      "path": "src/dev/stockingfish/app/AnalysisStyle.java",
+      "lines": [
+        17
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "AnalysisStyle",
+      "to": "ClassificationRaster",
+      "path": "src/dev/stockingfish/app/AnalysisStyle.java",
+      "lines": [
+        18
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "AnalysisStyle",
+      "to": "ClassificationRaster",
+      "path": "src/dev/stockingfish/app/AnalysisStyle.java",
+      "lines": [
+        19
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "AnalysisStyle",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/AnalysisStyle.java",
+      "lines": [
+        112
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "BoardPreview",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/BoardPreview.java",
+      "lines": [
+        19
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "BoardPreview",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/BoardPreview.java",
+      "lines": [
+        28
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "BoardPreview",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/BoardPreview.java",
+      "lines": [
+        41
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "BoardPreview",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/BoardPreview.java",
+      "lines": [
+        42
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "BoardPreview",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/BoardPreview.java",
+      "lines": [
+        43
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "BoardPreview",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/BoardPreview.java",
+      "lines": [
+        44
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "BoardPreview",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/BoardPreview.java",
+      "lines": [
+        45
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "BoardPreview",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/BoardPreview.java",
+      "lines": [
+        46
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "BoardPreview",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/BoardPreview.java",
+      "lines": [
+        48
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "BoardRecognizer",
+      "to": "BoardGeometry",
+      "path": "src/dev/stockingfish/app/BoardRecognizer.java",
+      "lines": [
+        32
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "BoardRecognizer",
+      "to": "BoardGeometry",
+      "path": "src/dev/stockingfish/app/BoardRecognizer.java",
+      "lines": [
+        106
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "BoardRecognizer",
+      "to": "BoardGeometry",
+      "path": "src/dev/stockingfish/app/BoardRecognizer.java",
+      "lines": [
+        113
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "BoardRecognizer",
+      "to": "BoardGeometry",
+      "path": "src/dev/stockingfish/app/BoardRecognizer.java",
+      "lines": [
+        115
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "BoardRecognizer",
+      "to": "BoardGeometry",
+      "path": "src/dev/stockingfish/app/BoardRecognizer.java",
+      "lines": [
+        116
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "BoardRecognizer",
+      "to": "BoardGeometry",
+      "path": "src/dev/stockingfish/app/BoardRecognizer.java",
+      "lines": [
+        162
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "BoardRecognizer",
+      "to": "BoardGeometry",
+      "path": "src/dev/stockingfish/app/BoardRecognizer.java",
+      "lines": [
+        164
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "BoardRecognizer",
+      "to": "BoardGeometry",
+      "path": "src/dev/stockingfish/app/BoardRecognizer.java",
+      "lines": [
+        165
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "BoardRecognizer",
+      "to": "BoardGeometry",
+      "path": "src/dev/stockingfish/app/BoardRecognizer.java",
+      "lines": [
+        206
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "BoardRecognizer",
+      "to": "BoardGeometry",
+      "path": "src/dev/stockingfish/app/BoardRecognizer.java",
+      "lines": [
+        223
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "BoardRecognizer",
+      "to": "BoardGeometry",
+      "path": "src/dev/stockingfish/app/BoardRecognizer.java",
+      "lines": [
+        230
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "BoardRecognizer",
+      "to": "BoardGeometry",
+      "path": "src/dev/stockingfish/app/BoardRecognizer.java",
+      "lines": [
+        232
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "BoardRecognizer",
+      "to": "BoardGeometry",
+      "path": "src/dev/stockingfish/app/BoardRecognizer.java",
+      "lines": [
+        234
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "BoardRecognizer",
+      "to": "FrameTiles",
+      "path": "src/dev/stockingfish/app/BoardRecognizer.java",
+      "lines": [
+        175
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "BoardRecognizer",
+      "to": "PieceSilhouette",
+      "path": "src/dev/stockingfish/app/BoardRecognizer.java",
+      "lines": [
+        207
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "BoardRecognizer",
+      "to": "ThemeTemplates",
+      "path": "src/dev/stockingfish/app/BoardRecognizer.java",
+      "lines": [
+        37
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "BoardRecognizer",
+      "to": "ThemeTemplates",
+      "path": "src/dev/stockingfish/app/BoardRecognizer.java",
+      "lines": [
+        139
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "BoardRecognizer",
+      "to": "ThemeTemplates",
+      "path": "src/dev/stockingfish/app/BoardRecognizer.java",
+      "lines": [
+        141
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "BoardRecognizer",
+      "to": "ThemeTemplates",
+      "path": "src/dev/stockingfish/app/BoardRecognizer.java",
+      "lines": [
+        149
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "BoardRecognizer",
+      "to": "ThemeTemplates",
+      "path": "src/dev/stockingfish/app/BoardRecognizer.java",
+      "lines": [
+        171
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "ChessBotAccessibilityService",
+      "to": "OverlayService",
+      "path": "src/dev/stockingfish/app/ChessBotAccessibilityService.java",
+      "lines": [
+        19
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "ChessBotAccessibilityService",
+      "to": "OverlayService",
+      "path": "src/dev/stockingfish/app/ChessBotAccessibilityService.java",
+      "lines": [
+        21
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "ChessBotAccessibilityService",
+      "to": "UiState",
+      "path": "src/dev/stockingfish/app/ChessBotAccessibilityService.java",
+      "lines": [
+        17
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "ControlPanel",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/ControlPanel.java",
+      "lines": [
+        26
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "ControlPanel",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/ControlPanel.java",
+      "lines": [
+        64
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "ControlPanel",
+      "to": "UiState",
+      "path": "src/dev/stockingfish/app/ControlPanel.java",
+      "lines": [
+        56
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "ControlPanel",
+      "to": "UiState",
+      "path": "src/dev/stockingfish/app/ControlPanel.java",
+      "lines": [
+        57
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "ControlPanel",
+      "to": "UiState",
+      "path": "src/dev/stockingfish/app/ControlPanel.java",
+      "lines": [
+        74
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "ControlPanel",
+      "to": "UiState",
+      "path": "src/dev/stockingfish/app/ControlPanel.java",
+      "lines": [
+        75
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "AnalysisStyle",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        10
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "AnalysisStyle",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        11
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "AnalysisStyle",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        13
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "AnalysisStyle",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        14
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "AnalysisStyle",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        15
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "AnalysisStyle",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        16
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "AnalysisStyle",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        99
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "AnalysisStyle",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        101
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "AnalysisStyle",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        103
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "AnalysisStyle",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        105
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        54
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        84
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        110
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        121
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        122
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        124
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        132
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        136
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "DualEngineAnalysis",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        80
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "DualEngineAnalysis",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        81
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "OpeningReference",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        98
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "PgnGame",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        82
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        24
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        52
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        55
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        86
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        87
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        88
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        89
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        90
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        110
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        111
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        116
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        121
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        130
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        135
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        140
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DeepAnalysis",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/DeepAnalysis.java",
+      "lines": [
+        148
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DualEngineAnalysis",
+      "to": "AnalysisStyle",
+      "path": "src/dev/stockingfish/app/DualEngineAnalysis.java",
+      "lines": [
+        32
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DualEngineAnalysis",
+      "to": "AnalysisStyle",
+      "path": "src/dev/stockingfish/app/DualEngineAnalysis.java",
+      "lines": [
+        35
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DualEngineAnalysis",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/DualEngineAnalysis.java",
+      "lines": [
+        23
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DualEngineAnalysis",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/DualEngineAnalysis.java",
+      "lines": [
+        27
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DualEngineAnalysis",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/DualEngineAnalysis.java",
+      "lines": [
+        40
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DualEngineAnalysis",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/DualEngineAnalysis.java",
+      "lines": [
+        41
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DualEngineAnalysis",
+      "to": "DeepAnalysis",
+      "path": "src/dev/stockingfish/app/DualEngineAnalysis.java",
+      "lines": [
+        35
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DualEngineAnalysis",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/DualEngineAnalysis.java",
+      "lines": [
+        11
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DualEngineAnalysis",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/DualEngineAnalysis.java",
+      "lines": [
+        20
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DualEngineAnalysis",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/DualEngineAnalysis.java",
+      "lines": [
+        22
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DualEngineAnalysis",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/DualEngineAnalysis.java",
+      "lines": [
+        25
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DualEngineAnalysis",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/DualEngineAnalysis.java",
+      "lines": [
+        26
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DualEngineAnalysis",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/DualEngineAnalysis.java",
+      "lines": [
+        28
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DualEngineAnalysis",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/DualEngineAnalysis.java",
+      "lines": [
+        29
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DualEngineAnalysis",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/DualEngineAnalysis.java",
+      "lines": [
+        30
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DualEngineAnalysis",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/DualEngineAnalysis.java",
+      "lines": [
+        31
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DualEngineAnalysis",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/DualEngineAnalysis.java",
+      "lines": [
+        32
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DualEngineAnalysis",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/DualEngineAnalysis.java",
+      "lines": [
+        37
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DualEngineAnalysis",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/DualEngineAnalysis.java",
+      "lines": [
+        40
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "DualEngineAnalysis",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/DualEngineAnalysis.java",
+      "lines": [
+        41
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "GameTracker",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/GameTracker.java",
+      "lines": [
+        10
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "GameTracker",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/GameTracker.java",
+      "lines": [
+        11
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "GameTracker",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/GameTracker.java",
+      "lines": [
+        15
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "GameTracker",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/GameTracker.java",
+      "lines": [
+        18
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "GameTracker",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/GameTracker.java",
+      "lines": [
+        68
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "GameTracker",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/GameTracker.java",
+      "lines": [
+        69
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "GameTracker",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/GameTracker.java",
+      "lines": [
+        84
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "GameTracker",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/GameTracker.java",
+      "lines": [
+        98
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "GameTracker",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/GameTracker.java",
+      "lines": [
+        102
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "GameTracker",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/GameTracker.java",
+      "lines": [
+        103
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "GameTracker",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/GameTracker.java",
+      "lines": [
+        110
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "GameTracker",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/GameTracker.java",
+      "lines": [
+        115
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "HighlightLayer",
+      "to": "AnalysisStyle",
+      "path": "src/dev/stockingfish/app/OverlayViews.java",
+      "lines": [
+        70
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "HighlightLayer",
+      "to": "AnalysisStyle",
+      "path": "src/dev/stockingfish/app/OverlayViews.java",
+      "lines": [
+        71
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "HighlightLayer",
+      "to": "AnalysisStyle",
+      "path": "src/dev/stockingfish/app/OverlayViews.java",
+      "lines": [
+        77
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "HighlightLayer",
+      "to": "AnalysisStyle",
+      "path": "src/dev/stockingfish/app/OverlayViews.java",
+      "lines": [
+        127
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "HighlightLayer",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/OverlayViews.java",
+      "lines": [
+        41
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "HighlightLayer",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/OverlayViews.java",
+      "lines": [
+        69
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "HighlightLayer",
+      "to": "ClassificationRaster",
+      "path": "src/dev/stockingfish/app/OverlayViews.java",
+      "lines": [
+        72
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "HighlightLayer",
+      "to": "ClassificationRaster",
+      "path": "src/dev/stockingfish/app/OverlayViews.java",
+      "lines": [
+        73
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "HighlightLayer",
+      "to": "ClassificationRaster",
+      "path": "src/dev/stockingfish/app/OverlayViews.java",
+      "lines": [
+        75
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "HighlightLayer",
+      "to": "ClassificationRaster",
+      "path": "src/dev/stockingfish/app/OverlayViews.java",
+      "lines": [
+        76
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "HighlightLayer",
+      "to": "OverlayCompositor",
+      "path": "src/dev/stockingfish/app/OverlayViews.java",
+      "lines": [
+        22
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "HighlightLayer",
+      "to": "OverlayCompositor",
+      "path": "src/dev/stockingfish/app/OverlayViews.java",
+      "lines": [
+        28
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "HighlightLayer",
+      "to": "OverlayCompositor",
+      "path": "src/dev/stockingfish/app/OverlayViews.java",
+      "lines": [
+        35
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "HighlightLayer",
+      "to": "OverlayCompositor",
+      "path": "src/dev/stockingfish/app/OverlayViews.java",
+      "lines": [
+        95
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "HighlightLayer",
+      "to": "OverlayCompositor",
+      "path": "src/dev/stockingfish/app/OverlayViews.java",
+      "lines": [
+        98
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "HighlightLayer",
+      "to": "OverlayCompositor",
+      "path": "src/dev/stockingfish/app/OverlayViews.java",
+      "lines": [
+        99
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "HighlightLayer",
+      "to": "OverlayCompositor",
+      "path": "src/dev/stockingfish/app/OverlayViews.java",
+      "lines": [
+        100
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "HighlightLayer",
+      "to": "OverlayCompositor",
+      "path": "src/dev/stockingfish/app/OverlayViews.java",
+      "lines": [
+        162
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "HighlightLayer",
+      "to": "PieceSilhouette",
+      "path": "src/dev/stockingfish/app/OverlayViews.java",
+      "lines": [
+        75
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "HighlightLayer",
+      "to": "PieceSilhouette",
+      "path": "src/dev/stockingfish/app/OverlayViews.java",
+      "lines": [
+        76
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "HighlightLayer",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/OverlayViews.java",
+      "lines": [
+        16
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "HighlightLayer",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/OverlayViews.java",
+      "lines": [
+        36
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "HighlightLayer",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/OverlayViews.java",
+      "lines": [
+        41
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "HighlightLayer",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/OverlayViews.java",
+      "lines": [
+        68
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "HighlightLayer",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/OverlayViews.java",
+      "lines": [
+        140
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "AnalysisStyle",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        269
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "AnalysisStyle",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        413
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "ChessBotAccessibilityService",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        482
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        573
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "ControlPanel",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        50
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "ControlPanel",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        240
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "DualEngineAnalysis",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        53
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "DualEngineAnalysis",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        569
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "DualEngineAnalysis",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        571
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "DualEngineAnalysis",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        575
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "DualEngineAnalysis",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        577
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "DualEngineAnalysis",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        619
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "OverlayService",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        65
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "OverlayService",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        197
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "OverlayService",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        312
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "OverlayService",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        313
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "OverlayService",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        316
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "OverlayService",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        318
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "OverlayService",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        327
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "OverlayService",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        360
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "OverlayService",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        470
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "OverlayService",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        472
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "OverlayService",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        474
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "OverlayService",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        475
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "OverlayService",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        476
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "OverlayService",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        479
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "OverlayService",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        505
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "OverlayService",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        521
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "OverlayService",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        542
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "OverlayService",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        548
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "OverlayService",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        551
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "OverlayService",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        552
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "OverlayService",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        556
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "OverlayService",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        557
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "OverlayService",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        562
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "SessionLog",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        64
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "SessionLog",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        395
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "SessionLog",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        402
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        312
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        318
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        333
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        570
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        571
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        573
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        77
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        78
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        81
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        82
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        102
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        103
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        116
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        133
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        134
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        136
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        139
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        152
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        153
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        155
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        159
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        173
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        174
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        176
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        178
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        180
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        183
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        185
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        186
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        187
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        188
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        195
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        196
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        200
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        201
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        202
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        207
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        209
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        216
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        217
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        219
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        225
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        226
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        231
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        232
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        234
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        244
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        246
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        247
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        251
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        258
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        264
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        265
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        266
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        268
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        270
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        271
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        273
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        274
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        276
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        277
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        278
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        286
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        287
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        288
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        290
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        293
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        295
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        297
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        300
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        302
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        304
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        373
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        376
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        385
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        389
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        397
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        418
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        425
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        426
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        427
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        436
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        437
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        440
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        441
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        444
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        445
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        448
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        450
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        451
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        452
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        455
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        458
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        461
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        464
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        465
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiKit",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        602
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiState",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        139
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiState",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        270
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiState",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        277
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiState",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        325
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiState",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        432
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiState",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        433
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiState",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        470
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "MainActivity",
+      "to": "UiState",
+      "path": "src/dev/stockingfish/app/MainActivity.java",
+      "lines": [
+        591
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OpeningReference",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/OpeningReference.java",
+      "lines": [
+        8
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OpeningReference",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/OpeningReference.java",
+      "lines": [
+        23
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "BoardRecognizer",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        58
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "BoardRecognizer",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        231
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "BoardRecognizer",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        240
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "BoardRecognizer",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        243
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "BoardRecognizer",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        256
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "BoardRecognizer",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        282
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "BoardRecognizer",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        286
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "BoardRecognizer",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        336
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "ChessBotAccessibilityService",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        143
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "ChessBotAccessibilityService",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        153
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "ChessBotAccessibilityService",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        402
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        377
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        378
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "DeepAnalysis",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        362
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "DualEngineAnalysis",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        59
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "DualEngineAnalysis",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        349
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "DualEngineAnalysis",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        356
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "DualEngineAnalysis",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        357
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "DualEngineAnalysis",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        362
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "GameTracker",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        40
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "GameTracker",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        229
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "GameTracker",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        231
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "GameTracker",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        244
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "GameTracker",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        249
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "GameTracker",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        257
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "GameTracker",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        282
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "GameTracker",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        292
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "GameTracker",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        333
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "HighlightLayer",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        50
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "HighlightLayer",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        227
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "HighlightLayer",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        410
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "LiveDisplayState",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        39
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "MainActivity",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        91
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "MemoryPolicy",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        429
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "OverlayCompositor",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        57
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "OverlayCompositor",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        182
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "OverlayCompositor",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        228
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "OverlayCompositor",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        235
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "OverlayCompositor",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        238
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "OverlayCompositor",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        416
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "OverlayCompositor",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        448
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "SessionLog",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        88
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "SessionLog",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        145
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "SessionLog",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        261
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "SessionLog",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        309
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "SessionLog",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        335
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "SessionLog",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        341
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "SessionLog",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        363
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "SessionLog",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        368
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "SessionLog",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        380
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "SessionLog",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        381
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "SessionLog",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        419
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "SessionLog",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        420
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "SessionLog",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        430
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "SessionState",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        37
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "StableGate",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        38
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        28
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        69
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        356
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        358
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        373
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        374
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        375
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        393
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "OverlayService",
+      "to": "UiState",
+      "path": "src/dev/stockingfish/app/OverlayService.java",
+      "lines": [
+        351
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "PgnGame",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/PgnGame.java",
+      "lines": [
+        9
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "PgnGame",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/PgnGame.java",
+      "lines": [
+        11
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "PgnGame",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/PgnGame.java",
+      "lines": [
+        12
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "PgnGame",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/PgnGame.java",
+      "lines": [
+        13
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "PgnGame",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/PgnGame.java",
+      "lines": [
+        14
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "PgnGame",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/PgnGame.java",
+      "lines": [
+        20
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "PgnGame",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/PgnGame.java",
+      "lines": [
+        28
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "PieceSilhouette",
+      "to": "BoardGeometry",
+      "path": "src/dev/stockingfish/app/PieceSilhouette.java",
+      "lines": [
+        8
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "PieceSilhouette",
+      "to": "BoardGeometry",
+      "path": "src/dev/stockingfish/app/PieceSilhouette.java",
+      "lines": [
+        43
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "ThemeTemplates",
+      "to": "BoardGeometry",
+      "path": "src/dev/stockingfish/app/ThemeTemplates.java",
+      "lines": [
+        38
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "ThemeTemplates",
+      "to": "BoardGeometry",
+      "path": "src/dev/stockingfish/app/ThemeTemplates.java",
+      "lines": [
+        73
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "ThemeTemplates",
+      "to": "BoardGeometry",
+      "path": "src/dev/stockingfish/app/ThemeTemplates.java",
+      "lines": [
+        75
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "ThemeTemplates",
+      "to": "BoardGeometry",
+      "path": "src/dev/stockingfish/app/ThemeTemplates.java",
+      "lines": [
+        103
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "ThemeTemplates",
+      "to": "BoardGeometry",
+      "path": "src/dev/stockingfish/app/ThemeTemplates.java",
+      "lines": [
+        125
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "ThemeTemplates",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/ThemeTemplates.java",
+      "lines": [
+        40
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "UciEngine",
+      "to": "AnalysisStyle",
+      "path": "src/dev/stockingfish/app/UciEngine.java",
+      "lines": [
+        16
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "UciEngine",
+      "to": "AnalysisStyle",
+      "path": "src/dev/stockingfish/app/UciEngine.java",
+      "lines": [
+        17
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "UciEngine",
+      "to": "AnalysisStyle",
+      "path": "src/dev/stockingfish/app/UciEngine.java",
+      "lines": [
+        18
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "UciEngine",
+      "to": "AnalysisStyle",
+      "path": "src/dev/stockingfish/app/UciEngine.java",
+      "lines": [
+        25
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "UciEngine",
+      "to": "AnalysisStyle",
+      "path": "src/dev/stockingfish/app/UciEngine.java",
+      "lines": [
+        50
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "UciEngine",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/UciEngine.java",
+      "lines": [
+        25
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "UciEngine",
+      "to": "ChessPosition",
+      "path": "src/dev/stockingfish/app/UciEngine.java",
+      "lines": [
+        48
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "UciEngine",
+      "to": "DeepAnalysis",
+      "path": "src/dev/stockingfish/app/UciEngine.java",
+      "lines": [
+        13
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "UciEngine",
+      "to": "DualEngineAnalysis",
+      "path": "src/dev/stockingfish/app/UciEngine.java",
+      "lines": [
+        7
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "UciEngine",
+      "to": "DualEngineAnalysis",
+      "path": "src/dev/stockingfish/app/UciEngine.java",
+      "lines": [
+        16
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "UciEngine",
+      "to": "DualEngineAnalysis",
+      "path": "src/dev/stockingfish/app/UciEngine.java",
+      "lines": [
+        18
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "UciEngine",
+      "to": "DualEngineAnalysis",
+      "path": "src/dev/stockingfish/app/UciEngine.java",
+      "lines": [
+        27
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "UciEngine",
+      "to": "DualEngineAnalysis",
+      "path": "src/dev/stockingfish/app/UciEngine.java",
+      "lines": [
+        33
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "UciEngine",
+      "to": "NativeEnginePipe",
+      "path": "src/dev/stockingfish/app/UciEngine.java",
+      "lines": [
+        28
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "UciEngine",
+      "to": "NativeEnginePipe",
+      "path": "src/dev/stockingfish/app/UciEngine.java",
+      "lines": [
+        42
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "UciEngine",
+      "to": "NativeEnginePipe",
+      "path": "src/dev/stockingfish/app/UciEngine.java",
+      "lines": [
+        53
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "UciEngine",
+      "to": "NativeEnginePipe",
+      "path": "src/dev/stockingfish/app/UciEngine.java",
+      "lines": [
+        54
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "UciEngine",
+      "to": "NativeEnginePipe",
+      "path": "src/dev/stockingfish/app/UciEngine.java",
+      "lines": [
+        55
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "UiState",
+      "to": "AnalysisStyle",
+      "path": "src/dev/stockingfish/app/UiState.java",
+      "lines": [
+        11
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "UiState",
+      "to": "UciEngine",
+      "path": "src/dev/stockingfish/app/UiState.java",
+      "lines": [
+        27
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    },
+    {
+      "from": "ViewportTransform",
+      "to": "ClassificationRaster",
+      "path": "src/dev/stockingfish/app/ViewportTransform.java",
+      "lines": [
+        13
+      ],
+      "evidence": "identifier-reference-not-proven-call"
+    }
+  ],
+  "limits": [
+    "Manual deterministic map, not a Graphify graph.",
+    "Edges are identifier references only; not call, control-flow, inheritance or runtime-dependency proof.",
+    "Generated, vendored, test and binary trees are excluded."
+  ]
+}

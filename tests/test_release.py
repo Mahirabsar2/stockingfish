@@ -14,8 +14,8 @@ class SourceContract(unittest.TestCase):
     def test_version_and_privacy(self):
         manifest = ET.parse(ROOT / 'AndroidManifest.xml').getroot()
         self.assertEqual(manifest.attrib['package'], 'dev.stockingfish.rebuild')
-        self.assertEqual(manifest.attrib[A + 'versionName'], '3.2.0')
-        self.assertEqual(manifest.attrib[A + 'versionCode'], '30200')
+        self.assertEqual(manifest.attrib[A + 'versionName'], '4.0.0')
+        self.assertEqual(manifest.attrib[A + 'versionCode'], '40000')
         self.assertGreaterEqual(int(manifest.attrib[A + 'versionCode']), 30001)
         permissions = {p.attrib[A + 'name'] for p in manifest.findall('uses-permission')}
         self.assertNotIn('android.permission.INTERNET', permissions)
@@ -43,7 +43,7 @@ class SourceContract(unittest.TestCase):
         self.assertIn('libstockfish-lite.so', build)
         self.assertIn('DualEngineAnalysis', service)
         self.assertIn('FULL_RECOMMENDER', service)
-        self.assertIn('LITE_VERIFIER', service)
+        self.assertIn('FULL_ANALYST', service)
         self.assertTrue((ROOT / 'tools/build-full-engine.sh').is_file())
 
     def test_signing_password_reuse(self):
@@ -59,13 +59,13 @@ class SourceContract(unittest.TestCase):
         self.assertIn('secrets.STOCKINGFISH_KEY_ALIAS', workflow)
         self.assertIn('APKSIGNER=$(find', workflow)
         self.assertIn('APKSIGNER" sign', workflow)
-        self.assertIn('path: build/stockingfish-3.2.0-arm64.apk', workflow)
-        self.assertNotIn('path: build/stockingfish-3.2.0-arm64-unsigned.apk', workflow)
+        self.assertIn('path: build/stockingfish-4.0.0-arm64.apk', workflow)
+        self.assertNotIn('path: build/stockingfish-4.0.0-arm64-unsigned.apk', workflow)
         self.assertIn('node tests/js/theme-recognition.cjs', workflow)
-        self.assertIn('bash tools/build-full-engine.sh', workflow)
-        self.assertIn('bash tools/build-engine.sh lite', workflow)
+        self.assertIn('bash tools/build-400.sh', workflow)
+        self.assertNotIn('bash tools/build-engine.sh lite', workflow)
         self.assertLess(workflow.index('APKSIGNER" sign'), workflow.index('Upload APK only'))
-        self.assertIn('path: dist/stockingfish-3.2.0-source.zip', workflow)
+        self.assertIn('path: dist/stockingfish-4.0.0-source.zip', workflow)
         self.assertEqual(workflow.count('actions/upload-artifact@v4'), 2)
         build = (ROOT / 'tools/build.sh').read_text()
         self.assertIn('libstockfish.so', build)
@@ -79,7 +79,7 @@ class SourceContract(unittest.TestCase):
         self.assertNotIn('panel.setVisibility(View.INVISIBLE)', service)
         self.assertNotIn('panel.setVisibility(View.GONE)', service)
         self.assertNotIn('engine_elo', service)
-        self.assertIn('cache.verification!=null', service)
+        self.assertIn('cache.principal()!=null', service)
         bridge = (ROOT / 'src/dev/stockingfish/app/ControlPanel.java').read_text()
         self.assertIn('setBlockNetworkLoads(true)', bridge)
         self.assertIn('setAllowFileAccess(false)', bridge)
@@ -146,7 +146,7 @@ class SourceContract(unittest.TestCase):
         self.assertEqual(hashlib.sha256((full / 'src/nn-1a298aa575a0.nnue').read_bytes()).hexdigest(),
                          '1a298aa575a085434d29027978dc36867fe9c5bcea9376654b7a8eba1e52dfc2')
         workflow = (ROOT / '.github/workflows/build.yml').read_text()
-        self.assertIn('bash tools/build-full-engine.sh', workflow)
+        self.assertIn('bash tools/build-400.sh', workflow)
         script = (ROOT / 'tools/build-engine.sh').read_text()
         self.assertIn('-DUSE_LITE_NET', script)
         self.assertIn('libstockfish-lite.so', script)
@@ -154,7 +154,7 @@ class SourceContract(unittest.TestCase):
         self.assertIn('bash tools/build-engine.sh full', full_build)
         self.assertIn('Full Stockfish 19', (ROOT / 'README.md').read_text())
         self.assertIn('libstockfish.so', script)
-        self.assertIn("role == DualEngineAnalysis.Role.FULL_RECOMMENDER", (ROOT / 'src/dev/stockingfish/app/UciEngine.java').read_text())
+        self.assertIn("role==DualEngineAnalysis.Role.FULL_RECOMMENDER", (ROOT / 'src/dev/stockingfish/app/UciEngine.java').read_text())
 
     def test_neon_highlights_and_real_bar(self):
         service = (ROOT / 'src/dev/stockingfish/app/OverlayService.java').read_text()

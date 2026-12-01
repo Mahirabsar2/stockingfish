@@ -1,0 +1,27 @@
+Stockingfish 4.0.0 FULL engine provenance
+
+Upstream: https://github.com/official-stockfish/Stockfish
+Commit: 39a2bc72f9aee59900c6cb8c37c5c7868517e99b
+Commit date: 2026-11-30T12:14:32Z
+Expected UCI identity: Stockfish dev-20261130-39a2bc72
+This is the full upstream development successor to Stockfish 19, not Lite.
+Do not relabel the actual UCI identity as a stable Stockfish 19 release.
+License: GNU GPL v3 or later; vendor/stockfish-400/Copying.txt, AUTHORS.
+
+NCM test source: https://nextchessmove.com/dev-builds
+Selection checked December 1, 2026. NCM tracks newer commits; selected commit
+has the strongest completed measured result among its recent development
+builds: +154.03 +/-1.83 standard Elo, +389.46 +/-7.93 gamepair Elo versus
+Stockfish 15 under NCM's conditions. Newest listed 20261130-2143 is not the
+highest measured score. Overlapping intervals do not prove absolute ranking.
+NCM test hardware/time controls differ from Android; no phone Elo promised.
+
+Default full NNUE: nn-684d0e60e71d.nnue
+SHA-256: 684d0e60e71dc6a995cc5026fa623d46b96ae52931894609e981914cf3dd3d94
+Download: https://tests.stockfishchess.org/api/nn/nn-684d0e60e71d.nnue
+Downloaded bytes verified before embedding; tools/fetch-400-network.sh is the
+reproducible, hash-pinned source input (the network exceeds GitHub file limits).
+The same full binary and embedded network are launched twice with separate
+processes and hash tables. No UCI_Elo limit or reduced Skill Level is permitted.
+Actual supported UCI options and native runtime tests are release evidence,
+not established solely by this provenance note.

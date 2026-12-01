@@ -2,7 +2,7 @@ package dev.stockingfish.app;
 
 /** Pure presentation rules shared by the activity, overlay and JVM tests. */
 final class UiState {
-    static final String VERSION = "3.2.0";
+    static final String VERSION = "4.0.0";
     private UiState() { }
 
     static int depth(int value) { return Math.max(4, Math.min(20, value)); }

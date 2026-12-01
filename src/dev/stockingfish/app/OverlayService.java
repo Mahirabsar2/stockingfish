@@ -26,6 +26,8 @@ public final class OverlayService extends Service {
     static volatile boolean running;
     static volatile String publicStatus="Stopped · start a new screen-share session";
     static volatile UciEngine.Result publicResult, publicEvaluation;
+    static volatile String publicFen="";
+    static volatile boolean publicWhiteBottom=true;
     static volatile float publicConfidence;
     private static final String CHANNEL="stockingfish_capture";
     private final Handler main=new Handler(Looper.getMainLooper());
@@ -55,6 +57,7 @@ public final class OverlayService extends Service {
     private volatile OverlayCompositor.Stamp[] paintHistory=new OverlayCompositor.Stamp[0];
     private BoardRecognizer recognizer;
     private volatile DualEngineAnalysis engine;
+    private static final String FULL_ANALYST_LABEL = "FULL_ANALYST";
     private SharedPreferences prefs;
     private SharedPreferences.OnSharedPreferenceChangeListener prefListener;
     private volatile boolean stopping, paused, calibrationPrompt, target=true;
@@ -139,7 +142,7 @@ public final class OverlayService extends Service {
             displays.registerDisplayListener(displayListener,main);
             running=true;target=!ChessBotAccessibilityService.connected||ChessBotAccessibilityService.chessForeground;
             status="Looking for a standard Chess.com board";publicResult=null;
-            SessionLog.add("INFO","Live capture started; Full Stockfish 19 recommends, Stockfish 19 Lite verifies; both maximum strength");
+            SessionLog.add("INFO","Live capture started; Pinned FULL Stockfish development build; two independent full-strength roles, no Lite");
             ensureOverlay();
             if(intent.getBooleanExtra("fresh_theme",false))startLearning(intent.getBooleanExtra("white_bottom",true));
             publish();main.post(health);
@@ -152,10 +155,10 @@ public final class OverlayService extends Service {
         return PendingIntent.getService(this,request,new Intent(this,OverlayService.class).setAction(action),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
     }
     private Notification notification(){
-        PendingIntent open=PendingIntent.getActivity(this,1,new Intent(this,MainActivity.class),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent open=PendingIntent.getActivity(this,1,new Intent().setClassName(this,"dev.stockingfish.app.NativeActivity"),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Builder(this,CHANNEL).setSmallIcon(dev.stockingfish.rebuild.R.drawable.ic_scan)
                 .setContentTitle(paused?"Stockingfish · paused":"Stockingfish · live analysis")
-                .setContentText("Full + Lite · offline · practice only").setContentIntent(open)
+                .setContentText("Two Full Stockfish 19 engines · offline · practice only").setContentIntent(open)
                 .addAction(new Notification.Action.Builder(null,paused?"Resume":"Pause",command(3,PAUSE)).build())
                 .addAction(new Notification.Action.Builder(null,"Learn theme",command(4,LEARN)).build())
                 .addAction(new Notification.Action.Builder(null,"Stop",command(2,STOP)).build())
@@ -309,8 +312,8 @@ public final class OverlayService extends Service {
         status="Confirmed · "+(state.position.whiteToMove?"White":"Black")+" to move";
         if(need){
             long token=session.confirm(fen);cancelEngine();analyzingFen=fen;
-            if(cache!=null&&cache.verification!=null&&cache.fen.equals(fen))engineStatus="Full Stockfish 19 + Lite · verified current position";
-            else{if(cache!=null)retainedAnalysis=cache;cache=null;engineStatus="Full Stockfish 19 · recommending; Lite verification pending";analyze(fen,token);}
+            if(cache!=null&&cache.principal()!=null&&cache.fen.equals(fen))engineStatus="Two Full Stockfish 19 engines · verified current position";
+            else{if(cache!=null)retainedAnalysis=cache;cache=null;engineStatus="Full Stockfish 19 · recommending; second Full analysis pending";analyze(fen,token);}
         }
         publish();
     }
@@ -350,18 +353,14 @@ public final class OverlayService extends Service {
             try{
                 if(!session.canPublish(token,requested))return;
                 if(engine==null){File directory=new File(getApplicationInfo().nativeLibraryDir);
-                    engine=new DualEngineAnalysis(new UciEngine(directory,DualEngineAnalysis.Role.FULL_RECOMMENDER),new UciEngine(directory,DualEngineAnalysis.Role.LITE_VERIFIER));}
+                    engine=new DualEngineAnalysis(new UciEngine(directory,DualEngineAnalysis.Role.FULL_RECOMMENDER),new UciEngine(directory,DualEngineAnalysis.Role.FULL_ANALYST));}
                 final DualEngineAnalysis current=engine;
-                UciEngine.Result result=current.analyze(requested,depth,millis,role->main.post(()->{
-                    if(!session.canPublish(token,requested))return;
-                    engineStatus=role==DualEngineAnalysis.Role.FULL_RECOMMENDER?"Full Stockfish 19 · maximum-strength search":"Stockfish 19 Lite · verifying Full's exact move";publish();
-                }));
+                UciEngine.Result result=current.find(requested,Math.max(500,Math.min(2000,millis)));
                 main.post(()->{
-                    if(session.canPublish(token,requested)&&requested.equals(fen)&&result.verification!=null){
+                    if(session.canPublish(token,requested)&&requested.equals(fen)&&result.principal()!=null){
                         cache=result;retainedAnalysis=result;
-                        engineStatus="Stockfish 19 d"+result.verification.fullDepth+" + Stockfish 19 Lite d"+result.depth+" · verified";
-                        SessionLog.add("ANALYSIS",current.identity(DualEngineAnalysis.Role.FULL_RECOMMENDER)+" recommends "+result.move+" | Full White "+result.recommendationScore.label
-                                +" | "+current.identity(DualEngineAnalysis.Role.LITE_VERIFIER)+" verified White "+result.score.label+" | "+result.quality.label+" (local estimate) | loss "+result.verification.lossCp+" cp");
+                        engineStatus=current.identity(DualEngineAnalysis.Role.FULL_RECOMMENDER)+" · "+DeepAnalysis.statistics(result.principal());
+                        SessionLog.add("ANALYSIS","Move Finder "+result.move+" | "+engineStatus);
                         logPlayed(result);publish();
                     }
                 });
@@ -385,9 +384,10 @@ public final class OverlayService extends Service {
     private String shortError(Throwable error){String message=error.getMessage();if(message==null)message=error.getClass().getSimpleName();return message.length()>100?message.substring(0,100):message;}
     private void publish(){
         long now=SystemClock.elapsedRealtime();
-        boolean show=allowed()&&hasConfirmed&&liveDisplay.moveVisible(now)&&cache!=null&&cache.verification!=null&&cache.fen.equals(fen);
+        boolean show=allowed()&&hasConfirmed&&liveDisplay.moveVisible(now)&&cache!=null&&cache.principal()!=null&&cache.fen.equals(fen);
         publicStatus=status+"\n"+engineStatus+(prefs!=null&&prefs.getBoolean("exact_colors",false)&&!trustedOverlay?"\nExact colors need the optional accessibility service":"");
         publicResult=show?cache:null;publicConfidence=show?confidence:0;
+        publicFen=allowed()&&hasConfirmed?fen:"";publicWhiteBottom=whiteBottom;
         if(!running||stopping)return;
         ensureOverlay();
         UciEngine.Result displayResult=allowed()&&liveDisplay.evaluationVisible(now)?(cache!=null?cache:retainedAnalysis):null;

@@ -1,109 +1,45 @@
 package dev.stockingfish.app;
-
 import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.atomic.AtomicLong;
 
-/** Full Stockfish recommends; Lite independently verifies that exact move before publication. */
+/** Two independent FULL Stockfish 19 processes: recommender and deep analyst. */
 final class DualEngineAnalysis implements AutoCloseable {
-    enum Role { FULL_RECOMMENDER, LITE_VERIFIER }
-    interface Progress { void stage(Role role); }
-    interface Engine extends AutoCloseable {
-        UciEngine.Result search(String fen, int depth, int millis, String rootMove) throws Exception;
-        String identity();
-        void cancel();
-        @Override void close();
-    }
-    static final class Verification {
-        final int baselineMoverCp, candidateMoverCp, lossCp, depth, fullDepth;
-        final String liteMove;
-        final boolean topMove, forced;
-        Verification(int baseline, int candidate, int loss, int depth, int fullDepth,
-                     String liteMove, boolean topMove, boolean forced) {
-            this.baselineMoverCp = baseline; this.candidateMoverCp = candidate; this.lossCp = loss;
-            this.depth = depth; this.fullDepth = fullDepth; this.liteMove = liteMove;
-            this.topMove = topMove; this.forced = forced;
-        }
-    }
-    private final Engine full, lite;
-    private final AtomicLong generation = new AtomicLong();
-    private volatile boolean closed;
-    DualEngineAnalysis(Engine full, Engine lite) { this.full = full; this.lite = lite; }
-    String identity(Role role) { return (role == Role.FULL_RECOMMENDER ? full : lite).identity(); }
-
-    UciEngine.Result analyze(String fen, int depth, int millis) throws Exception {
-        return analyze(fen, depth, millis, role -> { });
-    }
-    UciEngine.Result analyze(String fen, int depth, int millis, Progress progress) throws Exception {
-        if (closed) throw new IOException("Dual engines closed");
-        long token = generation.incrementAndGet();
-        ChessPosition position = ChessPosition.fromFen(fen);
-        progress.stage(Role.FULL_RECOMMENDER);
-        checkCurrent(token);
-        UciEngine.Result recommendation = full.search(fen, depth, millis, null);
-        checkCurrent(token);
-        requireIdentity(full, "Stockfish 19");
-        requireResult(recommendation, fen, position, "Full Stockfish recommendation");
-
-        progress.stage(Role.LITE_VERIFIER);
-        checkCurrent(token);
-        UciEngine.Result baseline = lite.search(fen, depth, millis, null);
-        checkCurrent(token);
-        requireIdentity(lite, "Stockfish 19 Lite");
-        requireResult(baseline, fen, position, "Lite baseline");
-        UciEngine.Info verifiedLine = null;
-        Integer runnerWhiteCp = null;
-        for (UciEngine.Info line : baseline.candidates) {
-            if (line.depth != baseline.depth || line.score == null || !legal(position, line.move)) continue;
-            if (line.move.equals(recommendation.move)) verifiedLine = line;
-            if (line.rank == 2 && !line.move.equals(baseline.move)) runnerWhiteCp = line.score.whiteCp;
-        }
-        boolean forced = verifiedLine == null;
-        UciEngine.Result candidate;
-        if (!forced) {
-            candidate = new UciEngine.Result(fen, verifiedLine.move, verifiedLine.score, verifiedLine.depth,
-                    Collections.singletonList(verifiedLine), AnalysisStyle.Quality.BEST);
-        } else {
-            // Same root position, same depth, same maximum-strength policy; never substitute Lite's move.
-            candidate = lite.search(fen, baseline.depth, millis, recommendation.move);
-            checkCurrent(token);
-            requireIdentity(lite, "Stockfish 19 Lite");
-            requireResult(candidate, fen, position, "Lite candidate verification");
-            if (!candidate.move.equals(recommendation.move) || candidate.depth != baseline.depth)
-                throw new IOException("Lite could not verify candidate at baseline depth; increase think time");
-        }
-        int sign = position.whiteToMove ? 1 : -1;
-        int before = baseline.score.whiteCp * sign, after = candidate.score.whiteCp * sign;
-        int loss = Math.max(0, before - after);
-        String pv = candidate.candidates.get(0).pv;
-        AnalysisStyle.Quality quality = AnalysisStyle.verified(position, recommendation.move, baseline.move, pv,
-                baseline.score.whiteCp, candidate.score.whiteCp, runnerWhiteCp, baseline.depth);
-        Verification verification = new Verification(before, after, loss, baseline.depth, recommendation.depth,
-                baseline.move, baseline.move.equals(recommendation.move), forced);
-        checkCurrent(token);
-        return new UciEngine.Result(fen, recommendation.move, candidate.score, candidate.depth,
-                recommendation.candidates, quality, recommendation.score, verification);
-    }
-    private static void requireIdentity(Engine engine, String expected) throws IOException {
-        if (!expected.equals(engine.identity())) throw new IOException("Expected " + expected + "; got " + engine.identity());
-    }
-    private static void requireResult(UciEngine.Result result, String fen, ChessPosition position, String label) throws IOException {
-        if (result == null || !fen.equals(result.fen) || result.score == null || result.depth < 1 || !legal(position, result.move))
-            throw new IOException(label + " invalid, incomplete or from another FEN");
-        for (UciEngine.Info line : result.candidates)
-            if (line.rank == 1 && line.depth == result.depth && line.move.equals(result.move) && line.score != null
-                    && line.score.whiteCp == result.score.whiteCp && line.score.label.equals(result.score.label)) return;
-        throw new IOException(label + " has no matching exact principal score");
-    }
-    private static boolean legal(ChessPosition pos, String move) {
-        if (!UciEngine.validMove(move)) return false;
-        for (ChessPosition.Move m : pos.legalMoves()) if (m.uci().equals(move)) return true;
-        return false;
-    }
-    private void checkCurrent(long token) {
-        if (closed || generation.get() != token) throw new CancellationException("Position changed during dual verification");
-    }
-    void cancel() { generation.incrementAndGet(); full.cancel(); lite.cancel(); }
-    @Override public void close() { if (closed) return; closed = true; cancel(); full.close(); lite.close(); }
+ enum Role { FULL_RECOMMENDER, FULL_ANALYST }
+ interface Progress {void stage(Role role);}
+ interface Engine extends AutoCloseable {UciEngine.Result search(String fen,int depth,int millis,String rootMove)throws Exception;String identity();void cancel();void close();}
+ static final class Verification {
+  final int baselineMoverCp,candidateMoverCp,lossCp,depth,fullDepth;final String analystMove;final boolean topMove,forced;
+  Verification(int baseline,int candidate,int loss,int d,int fd,String move,boolean top,boolean forced){baselineMoverCp=baseline;candidateMoverCp=candidate;lossCp=loss;depth=d;fullDepth=fd;analystMove=move;topMove=top;this.forced=forced;}
+  String fullMove(){return analystMove;}
+ }
+ private final Engine recommender,analyst;private final AtomicLong generation=new AtomicLong();private volatile boolean closed;
+ DualEngineAnalysis(Engine a,Engine b){recommender=a;analyst=b;}
+ String identity(Role role){return (role==Role.FULL_RECOMMENDER?recommender:analyst).identity();}
+ UciEngine.Result find(String fen,int millis)throws Exception {
+  if(closed)throw new IOException("Engines closed");long token=generation.incrementAndGet();
+  UciEngine.Result result=recommender.search(fen,0,Math.max(500,Math.min(2000,millis)),null);
+  check(token);requireIdentity(recommender);if(!result.move.isEmpty())requireResult(result,fen,ChessPosition.fromFen(fen),"Move Finder");return result;
+ }
+ UciEngine.Result analyze(String fen,int depth,int millis)throws Exception{return analyze(fen,depth,millis,r->{});}
+ UciEngine.Result analyze(String fen,int depth,int millis,Progress progress)throws Exception{
+  if(closed)throw new IOException("Dual engines closed");long token=generation.incrementAndGet();ChessPosition p=ChessPosition.fromFen(fen);
+  progress.stage(Role.FULL_RECOMMENDER);check(token);UciEngine.Result recommendation=recommender.search(fen,depth,Math.max(500,Math.min(2000,millis)),null);check(token);requireIdentity(recommender);requireResult(recommendation,fen,p,"Full recommender");
+  progress.stage(Role.FULL_ANALYST);check(token);UciEngine.Result baseline=analyst.search(fen,depth,millis,null);check(token);requireIdentity(analyst);requireResult(baseline,fen,p,"Full analyst");
+  UciEngine.Info candidateLine=null;Integer runner=null;for(UciEngine.Info i:baseline.candidates){if(i==null||i.depth!=baseline.depth||i.score==null||!legal(p,i.move))continue;if(i.move.equals(recommendation.move))candidateLine=i;if(i.rank==2&&!i.move.equals(baseline.move))runner=i.score.whiteCp;}
+  boolean forced=candidateLine==null;UciEngine.Result candidate;
+  if(!forced)candidate=new UciEngine.Result(fen,candidateLine.move,candidateLine.score,candidateLine.depth,Collections.singletonList(candidateLine),AnalysisStyle.Quality.BEST);
+  else{candidate=analyst.search(fen,baseline.depth,millis,recommendation.move);check(token);requireIdentity(analyst);requireResult(candidate,fen,p,"Full candidate");if(!candidate.move.equals(recommendation.move))throw new IOException("Analyst cannot verify recommender root");}
+  int sign=p.whiteToMove?1:-1,before=baseline.score.whiteCp*sign,after=candidate.score.whiteCp*sign,loss=Math.max(0,before-after);String pv=candidate.principal()==null?candidate.move:candidate.principal().pv;
+  AnalysisStyle.Quality quality=DeepAnalysis.ordinary(Math.max(0,DeepAnalysis.outcome(baseline,p.whiteToMove)-DeepAnalysis.outcome(candidate,p.whiteToMove))).color;
+  Verification v=new Verification(before,after,loss,baseline.depth,recommendation.depth,baseline.move,baseline.move.equals(recommendation.move),forced);check(token);
+  return new UciEngine.Result(fen,recommendation.move,candidate.score,candidate.depth,recommendation.candidates,quality,recommendation.score,v);
+ }
+ private void requireIdentity(Engine e)throws IOException{String id=e.identity();if(id==null||id.contains("Lite")||!(id.equals("Stockfish 19")||id.equals("Stockfish dev-20261130-39a2bc72")))throw new IOException("Expected FULL Stockfish 19; got "+id);}
+ private static void requireResult(UciEngine.Result r,String fen,ChessPosition p,String name)throws IOException{if(r==null||!fen.equals(r.fen)||r.score==null||r.depth<1||!legal(p,r.move))throw new IOException(name+" invalid, incomplete or stale");for(UciEngine.Info i:r.candidates)if(i!=null&&i.rank==1&&i.depth==r.depth&&i.move.equals(r.move)&&i.score!=null&&i.score.whiteCp==r.score.whiteCp)return;throw new IOException(name+" missing exact principal score");}
+ private static boolean legal(ChessPosition p,String move){if(!UciEngine.validMove(move))return false;for(ChessPosition.Move m:p.legalMoves())if(m.uci().equals(move))return true;return false;}
+ private void check(long token){if(closed||generation.get()!=token)throw new CancellationException("Position changed during dual analysis");}
+ void cancel(){generation.incrementAndGet();recommender.cancel();analyst.cancel();}
+ public void close(){if(closed)return;closed=true;cancel();recommender.close();analyst.close();}
 }

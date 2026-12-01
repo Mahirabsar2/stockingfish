@@ -15,8 +15,8 @@ public final class UiContractTests {
         check(UiState.thinkMillis(99999) == 5000, "maximum thinking time");
         check(UiState.thinkMillis(750) == 750, "saved thinking time");
         check(UiState.thinkMillis(1200) == 1200, "fractional quick time");
-        check(UciEngine.maximumStrengthCommand().equals("setoption name Skill Level value 20\nsetoption name UCI_LimitStrength value false"), "maximum strength locked for both engines");
-        check(UiState.VERSION.equals("3.2.0"), "classification and recognition resilience version");
+        check(UciEngine.maximumStrengthCommand().equals("setoption name Skill Level value 20\nsetoption name UCI_LimitStrength value false\nsetoption name Ponder value false"), "maximum strength locked for both engines");
+        check(UiState.VERSION.equals("4.0.0"), "classification and recognition resilience version");
         check(UiState.scanOverlayVisibility(false) == 0, "overlay stays visible while scanning");
         check(UiState.scanOverlayVisibility(true) == 8, "overlay hides only when stopped");
         check(UiState.targetMatches("com.android.chrome", false), "browser target allowed");

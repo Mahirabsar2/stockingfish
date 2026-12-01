@@ -568,13 +568,13 @@ public final class MainActivity extends Activity {
             File directory = new File(getApplicationInfo().nativeLibraryDir);
             try (DualEngineAnalysis engine = new DualEngineAnalysis(
                     new UciEngine(new File(directory, "libstockfish.so").getAbsolutePath(), "Stockfish 19"),
-                    new UciEngine(directory, DualEngineAnalysis.Role.LITE_VERIFIER))) {
+                    new UciEngine(directory, DualEngineAnalysis.Role.FULL_ANALYST))) {
                 testEngine = engine;
                 UciEngine.Result search = engine.analyze(ChessPosition.START_FEN, 6, 1000);
                 if (search.verification == null) throw new IllegalStateException("Lite verification missing");
                 result = "Both engine checks passed\n" + engine.identity(DualEngineAnalysis.Role.FULL_RECOMMENDER)
                         + " recommends " + search.move + " · White " + search.recommendationScore.label
-                        + "\n" + engine.identity(DualEngineAnalysis.Role.LITE_VERIFIER) + " verified White " + search.score.label
+                        + "\n" + engine.identity(DualEngineAnalysis.Role.FULL_ANALYST) + " verified White " + search.score.label
                         + " · " + search.quality.label + " (local estimate)\nFixed test position only. Screen recognition was not tested.";
             } catch (Exception e) { result = "Engine check failed\n" + e.getClass().getSimpleName() + ": " + e.getMessage(); }
             finally { testEngine = null; }

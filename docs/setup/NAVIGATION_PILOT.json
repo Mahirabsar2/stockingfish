@@ -1,0 +1,43 @@
+{
+  "status": "executed",
+  "nodes": 26,
+  "identifier_references": 349,
+  "json_bytes": 82620,
+  "elapsed_seconds": 0.017163,
+  "token_savings": "unavailable",
+  "cost_savings": "unavailable",
+  "method": "Manual lexical type-map lookup followed by direct source symbol verification. Initial pilot incorrectly assumed type-reference lines contained method calls; corrected without changing production app code.",
+  "answers": [
+    {
+      "question": "Where is stale-position publication checked?",
+      "definition": [
+        "src/dev/stockingfish/app/SessionState.java:9"
+      ],
+      "caller": [
+        "src/dev/stockingfish/app/OverlayService.java:351",
+        "src/dev/stockingfish/app/OverlayService.java:356",
+        "src/dev/stockingfish/app/OverlayService.java:360",
+        "src/dev/stockingfish/app/OverlayService.java:370"
+      ]
+    },
+    {
+      "question": "Where does legal board confirmation happen?",
+      "definition": [
+        "src/dev/stockingfish/app/GameTracker.java:40"
+      ],
+      "caller": [
+        "src/dev/stockingfish/app/OverlayService.java:241"
+      ]
+    },
+    {
+      "question": "Where is memory-pressure handling decided?",
+      "definition": [
+        "src/dev/stockingfish/app/MemoryPolicy.java:5"
+      ],
+      "caller": [
+        "src/dev/stockingfish/app/OverlayService.java:429",
+        "src/dev/stockingfish/app/OverlayService.java:433"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "source_url": "https://developer.android.com/develop/ui/compose/accessibility/semantics",
+  "final_url": "https://developer.android.com/develop/ui/compose/accessibility/semantics",
+  "retrieved_utc": "2026-12-01T13:05:14.396521+00:00",
+  "source_document_revision": "Last updated 2026-11-13 UTC, observed in fetched readable documentation",
+  "source_version": "unversioned official documentation; snapshot pinned by SHA-256, not a Compose artifact version",
+  "sha256": "863ab5240b113e22afd7305a893119d8da3afc03b590bf6fec30481c5fa8d332",
+  "bytes": 423231,
+  "license_url": "https://developer.android.com/license",
+  "license_observed": "Android documentation: Apache-2.0 unless otherwise noted; branding excluded. See source license page.",
+  "cache": "ignored .setup/reference-cache/compose-semantics.html",
+  "summary": "knowledge/clean/compose-semantics.md",
+  "implementation_status": "No Compose API has been compiled or device-tested in this setup pilot."
+}
