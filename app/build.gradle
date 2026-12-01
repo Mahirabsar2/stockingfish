@@ -23,6 +23,7 @@ android {
         unitTests.includeAndroidResources = true
         unitTests.all {
             systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
+            systemProperty 'robolectric.offline', 'true'
             testLogging { events 'passed', 'skipped', 'failed'; exceptionFormat 'full' }
         }
     }
@@ -31,7 +32,10 @@ android {
     buildTypes { release { minifyEnabled false } }
     packaging { jniLibs { useLegacyPackaging true; excludes += ['**/libstockfish-lite.so'] }; resources { excludes += ['/META-INF/AL2.0','/META-INF/LGPL2.1'] } }
 }
-kapt { arguments { arg('room.schemaLocation', "$projectDir/schemas") } }
+kapt {
+    arguments { arg('room.schemaLocation', "$projectDir/schemas/$name") }
+    javacOptions { option('-Aroom.schemaLocation=$projectDir/schemas/$name') }
+}
 dependencies {
     implementation platform('androidx.compose:compose-bom:2025.04.01')
     implementation 'androidx.activity:activity-compose:1.10.1'

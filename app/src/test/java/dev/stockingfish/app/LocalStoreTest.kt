@@ -2,6 +2,7 @@ package dev.stockingfish.app
 
 import androidx.room.Room
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.*
@@ -50,6 +51,35 @@ class LocalStoreTest {
         val corrupt = """{"format":"stockingfish-local","version":1,"games":[{"pgn":"1. e4 *","reports":[{"ply":20,"uci":"e2e4"}]}]}"""
         try { LocalBackup.restore(db, corrupt); fail("Invalid report accepted") } catch (_: IllegalArgumentException) { }
         assertTrue(db.dao().games().isEmpty())
+    }
+
+    @Test fun versionOneMigrationPreservesExistingRows() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val path = context.getDatabasePath("migration-1-2-test.db")
+        path.parentFile!!.mkdirs()
+        android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(path, null).use { old ->
+            old.execSQL("CREATE TABLE games (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, pgn TEXT NOT NULL, variant TEXT NOT NULL, updatedAt INTEGER NOT NULL)")
+            old.execSQL("CREATE TABLE analyses (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, gameId INTEGER NOT NULL, ply INTEGER NOT NULL, reportJson TEXT NOT NULL)")
+            old.execSQL("INSERT INTO games VALUES (1, '*', 'Standard', 1234)")
+            old.version = 1
+        }
+        val migrated = Room.databaseBuilder(context, LocalDatabase::class.java, path.name)
+            .addMigrations(LocalDatabase.MIGRATION_1_2).allowMainThreadQueries().build()
+        try {
+            assertEquals(1L, migrated.dao().games().single().id)
+            val cursor = migrated.openHelper.readableDatabase.query("PRAGMA index_list(analyses)")
+            cursor.use { assertTrue(it.moveToFirst()); assertEquals("index_analyses_gameId", it.getString(1)) }
+        } finally { migrated.close(); context.deleteDatabase(path.name) }
+    }
+
+    @Test fun settingsMigrationDoesNotOverwriteNativeValues() = runBlocking {
+        val settings = SettingsStore(RuntimeEnvironment.getApplication())
+        settings.save(NativeSettings(liveMs = 1750, deepMs = 12000, hashMb = 64, threads = 1, theme = "AMOLED"))
+        settings.migrate()
+        val actual = settings.flow.first()
+        assertEquals(12000, actual.deepMs)
+        assertEquals(64, actual.hashMb)
+        assertEquals("AMOLED", actual.theme)
     }
 
     @Test fun nativeDefaultsUseRequestedBaseline() {
