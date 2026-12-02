@@ -13,6 +13,11 @@ final class GameTracker {
         }
     }
     private ChessPosition position;
+    private boolean explicitSeed;
+    synchronized void seed(ChessPosition seed) {
+        position = Objects.requireNonNull(seed);
+        explicitSeed = true;
+    }
     private boolean orientation = true;
     private static final int RECOVERY_NODES = 180000;
     ChessPosition position() { return position; }
@@ -56,8 +61,8 @@ final class GameTracker {
         return commit(a.size() == 1 ? a.get(0) : b.get(0), a.size() == 1);
     }
     private State mismatch() {
-        return uncertain(position == null ? "Open a fresh standard practice game — history is unknown"
-                : "Reacquiring legal position — keep the board clear; restart from a fresh game if moves were missed");
+        return uncertain(position == null ? "History unknown — load this game's FEN/PGN or open a fresh practice game"
+                : "Reacquiring legal position — keep the board clear; resynchronize with the exact FEN/PGN if needed");
     }
     private State uncertain(String reason) { return new State(false, position, orientation, reason, ""); }
     private State commit(Match match, boolean whiteBottom) {
@@ -82,7 +87,7 @@ final class GameTracker {
         }
         if (unknown > 1 || (unknown != 0 && position == null)) return Collections.emptyList();
         ChessPosition start = ChessPosition.start(), root = position == null ? start : position;
-        if (unknown == 0 && start.sameBoard(target)) return Collections.singletonList(new Match(start, ""));
+        if (!explicitSeed && unknown == 0 && start.sameBoard(target)) return Collections.singletonList(new Match(start, ""));
         if (matches(root, target)) return Collections.singletonList(new Match(root, ""));
         // Prefer the shortest uniquely legal continuation; a visually unchanged board does not
         // imply an invisible repetition cycle. Bootstrap remains limited to two observed plies.

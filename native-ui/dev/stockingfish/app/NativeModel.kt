@@ -27,6 +27,8 @@ internal data class NativeUiState(
     val status: String = "Move Finder · confirming a local chess position",
     val live: UciEngine.Result? = null,
     val forecast: UciEngine.Result? = null,
+    val candidateReport: DeepAnalysis.Report? = null,
+    val captureActive: Boolean = false,
     val reports: List<DeepAnalysis.Report> = emptyList(),
     val selectedPly: Int = 0,
     val gameCount: Int = 0,
@@ -53,12 +55,14 @@ internal class NativeModel(application: Application) : AndroidViewModel(applicat
     private var analyst: UciEngine? = null
     private var activeJob: Job? = null
     private var reportCache = mutableListOf<DeepAnalysis.Report>()
+    private var capturePgn = ""
     private val lib get() = File(getApplication<Application>().applicationInfo.nativeLibraryDir,"libstockfish.so").absolutePath
 
     init {
         viewModelScope.launch {
             settingsStore.migrate()
             val settings = settingsStore.flow.first()
+            withContext(Dispatchers.IO){SessionLog.initialize(File(getApplication<Application>().filesDir,"analysis-events.log"))}
             val games=database.dao().games()
             state.value = state.value.copy(settings=settings,gameCount=games.size,savedGames=games)
             withContext(Dispatchers.IO){getApplication<Application>().assets.open("openings-v4.tsv").use{OpeningReference.load(it)}}
@@ -68,10 +72,11 @@ internal class NativeModel(application: Application) : AndroidViewModel(applicat
     }
     fun switchWorkspace(workspace: Workspace) {
         cancelSearch(); state.value=state.value.copy(workspace=workspace,status=if(workspace==Workspace.MOVE_FINDER) "Move Finder · local analysis" else "Deep Game Analysis · local classification",busy=false)
-        if(workspace==Workspace.MOVE_FINDER) refreshLive()
+        if(captureOwner||OverlayService.running)pollCapture() else if(workspace==Workspace.MOVE_FINDER) refreshLive()
     }
     fun setUserSide(white: Boolean) { cancelSearch(); state.value=state.value.copy(userWhite=white); refreshLive() }
     fun selectPly(ply: Int) {
+        if(captureOwner||OverlayService.running)return
         if(ply !in game.positions.indices)return
         cancelSearch(); state.value=state.value.copy(position=game.position(ply).fen(),selectedPly=ply,live=null,uncertainty=null)
         if(state.value.workspace==Workspace.MOVE_FINDER)refreshLive()
@@ -101,37 +106,50 @@ internal class NativeModel(application: Application) : AndroidViewModel(applicat
     fun loadFen(fen: String) { loadPgn(PgnGame(ChessPosition.fromFen(fen)).export()) }
     fun captureSettings(settings: NativeSettings) {
         getApplication<Application>().getSharedPreferences("stockingfish3",android.content.Context.MODE_PRIVATE).edit()
-            .putInt("engine_time_ms",settings.liveMs).putInt("engine_hash_mb",safeHash(settings))
+            .putInt("engine_time_ms",settings.liveMs).putInt("engine_deep_ms",settings.deepMs).putInt("engine_hash_mb",safeHash(settings))
             .putInt("engine_threads",settings.threads).putBoolean("diagnostics",settings.diagnostics).apply()
         SessionLog.enabled(settings.diagnostics)
     }
     fun exportPgn(): String = game.export()
+    fun captureSeedPgn(): String = PgnGame.parse(game.export()).also { it.truncate(state.value.selectedPly.coerceIn(0,it.moves.size)) }.export()
     fun moveHistory(): List<String> = game.moves.toList()
 
     fun refreshLive() {
         if(captureOwner||OverlayService.running)return
         cancelSearch()
         val snapshot=state.value.position;val token=generation.incrementAndGet()
+        if (!UciEngine.shouldGuide(ChessPosition.fromFen(snapshot).whiteToMove,state.value.userWhite)) {
+            state.value=state.value.copy(busy=false,status="Opponent's turn · tracking without a recommendation",uncertainty=null)
+            return
+        }
+        val candidateGame=PgnGame.parse(captureSeedPgn())
         state.value=state.value.copy(busy=true,live=null,status="Move Finder · searching confirmed position",uncertainty=null)
         activeJob=viewModelScope.launch(Dispatchers.IO) {
             try {
                 operation.withLock {
                     val s=settingsStore.flow.first();val engine=getFinder(s)
-                    val result=try{engine.search(snapshot,0,s.liveMs,null)}catch(e:Exception){if(token!=generation.get()||e is CancellationException)throw e;engine.search(snapshot,0,s.liveMs,null)}
+                    val budget=LiveSearchBudget.millis(ChessPosition.fromFen(snapshot),s.liveMs)
+                    val result=try{engine.search(snapshot,0,budget,null)}catch(e:Exception){if(token!=generation.get()||e is CancellationException)throw e;engine.search(snapshot,0,budget,null)}
+                    SessionLog.performance(result.principal())
                     withContext(Dispatchers.Main) {
                         if(token==generation.get() && snapshot==state.value.position) state.value=state.value.copy(live=result,busy=false,status="Confirmed position · FULL Stockfish development build",uncertainty=null)
                     }
                     if(token==generation.get() && result.move.isNotEmpty()) {
-                        val next=ChessPosition.fromFen(snapshot).let{it.apply(it.move(result.move))}
-                        val deep=getAnalyst(s);deep.setMultiPv(1)
-                        val forecast=deep.search(next.fen(),0,s.deepMs,null)
+                        candidateGame.play(result.move)
+                        val report=DeepAnalysis(getAnalyst(s), { token==generation.get() }).analyze(candidateGame,candidateGame.moves.size-1,s.deepMs,reportCache.lastOrNull { it.ply==candidateGame.moves.size-2 })
+                        SessionLog.performance(report.stats);SessionLog.performance(report.afterStats);SessionLog.performance(report.bestStats)
                         withContext(Dispatchers.Main) {
-                            if(token==generation.get() && snapshot==state.value.position) state.value=state.value.copy(forecast=forecast)
+                            if(token==generation.get() && snapshot==state.value.position) state.value=state.value.copy(candidateReport=report)
                         }
                     }
                 }
             } catch(e: CancellationException) { }
-            catch(e: Exception) { if(token==generation.get())withContext(Dispatchers.Main){state.value=state.value.copy(busy=false,live=null,uncertainty="Search failed: ${e.message ?: e.javaClass.simpleName}",status="No recommendation · retry after position confirmation")} }
+            catch(e: Exception) { if(token==generation.get())withContext(Dispatchers.Main){
+                val measured=state.value.live?.takeIf{it.fen==snapshot}
+                state.value=state.value.copy(busy=false,live=measured,candidateReport=null,
+                    uncertainty=if(measured==null)"Search failed: ${e.message ?: e.javaClass.simpleName}" else "Deep candidate comparison unavailable: ${e.message ?: e.javaClass.simpleName}",
+                    status=if(measured==null)"No recommendation · retry after confirmation" else "Move Finder complete · no candidate grade inferred")
+            } }
         }
     }
     fun analyzeGame() {
@@ -142,10 +160,13 @@ internal class NativeModel(application: Application) : AndroidViewModel(applicat
         activeJob=viewModelScope.launch(Dispatchers.IO) {
             try {
                 operation.withLock {
-                    val settings=settingsStore.flow.first();val engine=getAnalyst(settings);val deep=DeepAnalysis(engine);var prior:DeepAnalysis.Report?=reportCache.lastOrNull()
+                    val settings=settingsStore.flow.first();val engine=getAnalyst(settings);val deep=DeepAnalysis(engine, { token==generation.get() });var prior:DeepAnalysis.Report?=reportCache.lastOrNull()
                     for(ply in reportCache.size until snapshot.moves.size) {
                         if(token!=generation.get())throw CancellationException("Game changed")
                         val report=deep.analyze(snapshot,ply,settings.deepMs,prior)
+                        SessionLog.performance(report.stats)
+                        SessionLog.performance(report.afterStats)
+                        SessionLog.performance(report.bestStats)
                         if(token!=generation.get())throw CancellationException("Game changed")
                         reportCache.add(report);prior=report
                         val list=reportCache.toList()
@@ -188,7 +209,7 @@ internal class NativeModel(application: Application) : AndroidViewModel(applicat
     }
     private fun getFinder(s:NativeSettings):UciEngine { finder?.let{return it};return UciEngine(lib).also{it.configure(s.threads.coerceAtMost(Runtime.getRuntime().availableProcessors()),safeHash(s),1);finder=it} }
     private fun getAnalyst(s:NativeSettings):UciEngine { analyst?.let{return it};return UciEngine(File(getApplication<Application>().applicationInfo.nativeLibraryDir),DualEngineAnalysis.Role.FULL_ANALYST).also{it.configure(s.threads.coerceAtMost(Runtime.getRuntime().availableProcessors()),safeHash(s),3);analyst=it} }
-    private fun cancelSearch() { generation.incrementAndGet();activeJob?.cancel();finder?.cancel();analyst?.cancel();state.value=state.value.copy(busy=false,live=null,forecast=null) }
+    private fun cancelSearch() { generation.incrementAndGet();activeJob?.cancel();finder?.cancel();analyst?.cancel();state.value=state.value.copy(busy=false,live=null,forecast=null,candidateReport=null) }
     private fun persistGame() { val target=game;val text=target.export();viewModelScope.launch(Dispatchers.IO){try{storage.withLock{
         val id=database.dao().addGame(GameEntity(id=gameIds[target]?:0,pgn=text,variant=if(target.position(0).chess960)"Chess960" else "Standard",updatedAt=System.currentTimeMillis()));gameIds[target]=id
         val rows=database.dao().games();withContext(Dispatchers.Main){state.value=state.value.copy(gameCount=rows.size,savedGames=rows)}
@@ -202,13 +223,32 @@ internal class NativeModel(application: Application) : AndroidViewModel(applicat
         captureOwner=true;cancelSearch()
         viewModelScope.launch(Dispatchers.IO){operation.withLock{finder?.close();analyst?.close();finder=null;analyst=null};withContext(Dispatchers.Main){ready()}}
     }
-    fun captureStopped(){captureOwner=false;state.value=state.value.copy(live=null,forecast=null,position=game.position(state.value.selectedPly.coerceIn(0,game.moves.size)).fen(),status="Capture stopped · local position retained");if(!OverlayService.running)refreshLive()}
+    fun captureStopped(){
+        captureOwner=false
+        state.value=state.value.copy(captureActive=false,live=null,forecast=null,candidateReport=null,position=game.position(game.moves.size).fen(),selectedPly=game.moves.size,
+            status="Capture stopped · recorded game retained for replay and deep analysis",uncertainty=null)
+    }
     fun pollCapture() {
         if(!captureOwner&&!OverlayService.running)return
+        val pgn=OverlayService.publicGamePgn
+        if(pgn.isNotEmpty()&&pgn!=capturePgn){
+            runCatching { PgnGame.parse(pgn) }.onSuccess { recorded ->
+                game=recorded;capturePgn=pgn
+                if(OverlayService.publicGameId>0)gameIds[recorded]=OverlayService.publicGameId
+            }
+        }
+        if(OverlayService.publicGameId>0)gameIds[game]=OverlayService.publicGameId
+        val reports=OverlayService.publicReports.toList();reportCache=reports.toMutableList()
         val result=OverlayService.publicResult
         val fen=OverlayService.publicFen
-        state.value=if(fen.isNotEmpty())state.value.copy(position=fen,live=if(result?.fen==fen)result else null,busy=false,userWhite=OverlayService.publicWhiteBottom,status=OverlayService.publicStatus,uncertainty=if(result==null)"Recognition/search uncertain; no recommendation" else null)
-        else state.value.copy(live=null,busy=false,status=OverlayService.publicStatus,uncertainty="Board not confirmed; showing the last confirmed board without guidance")
+        val confirmed=fen.isNotEmpty()
+        val position=if(confirmed)fen else state.value.position
+        if(!OverlayService.running&&state.value.captureActive)captureOwner=false
+        state.value=state.value.copy(position=position,live=if(result?.fen==fen&&confirmed)result else null,
+            candidateReport=OverlayService.publicCandidateReport.takeIf{confirmed&&result!=null},captureActive=OverlayService.running,
+            reports=reports,plyCount=game.moves.size,selectedPly=game.moves.size,busy=false,userWhite=OverlayService.publicWhiteBottom,
+            status=OverlayService.publicStatus+"\n"+OverlayService.publicDeepStatus,
+            uncertainty=if(!confirmed)"Board not confirmed; last confirmed board retained without guidance" else null)
     }
     override fun onCleared() { cancelSearch();finder?.close();analyst?.close();super.onCleared() }
     companion object { fun factory(application:Application)=object:androidx.lifecycle.ViewModelProvider.Factory { @Suppress("UNCHECKED_CAST") override fun <T:androidx.lifecycle.ViewModel> create(modelClass:Class<T>):T=NativeModel(application) as T } }

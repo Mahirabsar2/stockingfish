@@ -92,6 +92,12 @@ public final class ThemeTemplatesTests {
             if (!whiteBottom) for (int i = 0; i < 64; i++) expected[i] = start[63 - i];
             check(read != null && Arrays.equals(read.board, expected), "confirmed starting layout " + neon + "/" + whiteBottom);
             check(read.minimum >= .7f, "confident samples");
+            check(read.confidences.length == 64, "one confidence value per observed square");
+            ThemeTemplates.Read masked = templates.classify(first, SIZE, SIZE, box, 0);
+            check(masked != null && Float.isNaN(masked.confidences[0]), "covered square has no invented confidence");
+            float measuredSum = 0;
+            for (int square = 1; square < 64; square++) measuredSum += masked.confidences[square];
+            check(Math.abs(masked.mean - measuredSum / 63) < .00001f, "mean excludes unobserved square rather than filling 100 percent");
             ChessPosition p = move(move(move(ChessPosition.start(), "e2e4"), "e7e5"), "g1f3");
             int[] moved = board(p.board(), whiteBottom, neon, 0);
             read = templates.classify(moved, SIZE, SIZE, box);

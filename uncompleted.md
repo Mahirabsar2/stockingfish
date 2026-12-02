@@ -1,40 +1,32 @@
-# Uncompleted Stockingfish work
+# Uncompleted Stockingfish 4.0.0 work
 
-Updated: 2026-12-01
-Status terms: pending means still required; blocked means evidence/access is missing. No application requirement has been user-approved for deferral or removal.
+Updated: December 2, 2026. The user has not approved removal or deferral of any product requirement. A verification APK is not a feature-complete final release. The detailed requirement-by-requirement status is in `docs/coverage-4.0.0.md`; executed evidence is in `docs/verification-4.0.0.md`.
 
-## Setup follow-through
+## Required implementation still open
 
-- Approved minimal setup checks passed; results are in `SETUP_REPORT.md` and `completed.md`.
-- Preserve these records in the next reviewed commit and verify the final release archive from its exact committed revision.
-- No new plugin/MCP installation is planned or approved. Skipped tools are not claimed fully vetted.
+- Recognition: projective perspective/homography correction, reliable partially cropped and obstructed board support beyond uniquely recoverable masked squares, complete board/piece-theme coverage and automatic live Chess960 bootstrap. Exact supplied Classic and Deep Sea artwork is not available as exposed files; generic fixtures do not certify those assets.
+- Live tracking: dedicated premove handling, automatic unknown-position/Chess960 bootstrap and physical full-game/restart/endurance validation remain open. Deep Game Analysis live classification is wired through the independent analyst, but Android/device durability remains unverified. Explicit FEN/PGN/Chess960 seeding, live played-move persistence and second-engine candidate classification are now wired and pass focused pure-core/source contracts, but still require the current Android build and capture-device checks. Move Finder remains fail-closed on uncertain or outdated positions.
+- Tactical explanations and special classifications: broad known-position validation of sacrifices, threats and defensive resources. Great currently compares analyzed MultiPV alternatives, not every legal alternative; do not claim mathematical uniqueness or exact Chess.com parity. Expected Points rating calibration remains approximate and unvalidated. Automatic on-screen rating/platform/time-control extraction is missing; absent ratings are not invented.
+- Highlighting: distinct tactical-purpose styles and overlapping-arrow arbitration beyond the current recommendation/classification layers; actual hardware alignment and opacity remain unverified.
+- Accessibility: meaningful evaluation-change speech, full verbosity behavior and physical TalkBack, large-font and small-square interaction checks.
+- Native Room/DataStore integration: saved-game/report library browsing/restoration remains incomplete. Structured confidence and sanitized JSON diagnostics have focused tests, but real capture/restart/endurance verification is still required.
+- Rust: no measured comparative performance/reliability benefit has been established and no Rust module has been implemented. Do not pretend that a benchmark proved it unnecessary. Keep Kotlin/Java integration and the existing C++ engine; add another toolchain only for a clear measured reason.
 
-## P-400 application rebuild — pending
+## Required verification and delivery still open for the current working revision
 
-- Research/version/provenance: verify strongest compatible NCM-tracked Stockfish build, networks, actual UCI identity/options and licensing; determine native process/JNI integration.
-- Native design approval: original board-first navigation/layout, adaptive icon, light/dark/AMOLED tokens, accessibility, responsive and recovery states. Existing hybrid stack choice is preserved.
-- Traceable implementation/verification plan on `release/4.0.0`, with acceptance tests per P-400 section.
-- Compose/Gradle build readiness; choose compatible pinned Android/Kotlin/Compose/Room/DataStore versions and prove the toolchain. Earlier Gradle native-platform startup failure remains unresolved.
-- Exactly two primary modes, Move Finder and Deep Game Analysis, using two independent FULL Stockfish 19 engines with the same build/NNUE/full-strength policy, separate process/hash state, independent budgets, real stats, resource coordination, crash recovery and stale cancellation; remove Lite from the new runtime.
-- Legal standard/Chess960/FEN/PGN/replay/undo/resynchronization, including all promotions/castling/en passant.
-- Recognition geometry/calibration/themes/animations/per-square confidence, localized retry/recovery, unique legal reconstruction for obstructed boards and the reported indefinite uncertainty pause.
-- User-bottom color, silent opponent observation and confirmed-current-user-only recommendations.
-- Internal Deep Analysis before/after/best/opponent comparison, rating/platform/time-control availability, mover perspective, transparent Expected Points (EP) approximation, deterministic thresholds, evidence-backed special classifications/opening theory and full output.
-- Opaque evaluation/current-next/EP/candidate/mate/stats surfaces, distinct scalable aligned highlights/arrows/threats/minimal mode and reduced motion; preserve approved classification palette/geometry unless the user changes it.
-- Native TalkBack semantics, screen-reader announcements/deduplication/speed/verbosity/uncertainty; physical testing still required.
-- Room games/analyses/migrations/backups, DataStore preferences/engine settings, structured local diagnostics and sanitized JSON exports/privacy controls.
-- Rust only after a measured recognition/state/synchronization reliability or performance benefit; no additional language without justification.
-- Full repeated automated/manual/device test matrix from `prompts.md`, record actual failures and fix release blockers.
-- Successful GitHub Actions build/tests on the 4.0.0 branch, exact signed APK using existing certificate, separate source-only archive, installation/startup/integrity checks, test results and concise changelog.
+- Android compilation/Robolectric tests remain pending for the latest source. Fresh local core regression, 79 Python tests, two real ONNX fixtures, 18 artwork/palette/orientation combinations, 72 crop-jitter cases, 72 overlay cases and map freshness passed. Local Gradle reached Android SDK loading but is blocked by unaccepted SDK licenses/incomplete SDK packages; existing GitHub Actions is the approved build route. No license was accepted silently.
+- Build and verify the latest signed APK and separate matching source-only archive from the exact committed `release/4.0.0` revision. The previous `cff73cf` artifacts passed integrity checks and 16 actual packaged JNI/engine assertions, but do not contain later adaptive-budget/confidence, live-session or current-turn guard changes.
+- Publish the verified APK/source with explicit prerelease status and accurate changelog; verify public asset digests and real download responses. Do not substitute an older APK for the new source.
+- Confirm both independent FULL Stockfish 19 development-successor processes use the same pinned build/NNUE/full-strength settings, separate hash state and independent live/deep budgets in the final packaged artifact.
+- Physical installation/startup, capture-consent workflow, live full-game synchronization, engine recovery under real device pressure, low-memory devices, responsiveness, orientation changes, compositor alignment and TalkBack remain unexecuted. No ready authorized privileged/device-owner testing route is available.
 
-## Evidence/access limits — blocked, not silently solved
+## Evidence and history limits
 
-- Complete chat transcripts are not exposed by available history tools; searches/snippets do not satisfy end-to-end-all-chats certification. No unsupported app-database extraction.
-- Provider HTTP 403 prevented delegated audits/review; no independent reviewer ran.
-- Exact supplied Classic/Deep Sea artwork and complete Chess.com theme fixture coverage require actual assets/screenshots, not generic palette substitutions.
-- Physical device capture/endurance/rotation, Android compositor alignment, install/startup, TalkBack and low-memory behavior need a working device-testing route or user-assisted evidence. No phone control was used by setup.
-- Universal theme support, arbitrary obstruction recovery and absolute maximum Elo cannot be guaranteed without evidence; fail closed and show uncertainty.
+- Complete earlier chat transcripts are not exposed by the available history tools. Searches, snippets and saved project records are useful continuity evidence, not proof of end-to-end reading of every chat.
+- No subagents are permitted. Earlier delegated provider HTTP 403 failures are not successful audits or independent review.
+- The Superpowers SessionStart wrapper exit 126 does not prevent direct skill/tool use. No global plugin repair, permission change or new integration was performed.
+- No universal synchronization, arbitrary obstruction recovery, absolute maximum strength/throughput or zero-bug guarantee can be certified from these tests.
 
 ## Deferred by user
 
-None. Setup-only decisions to skip optional integrations do not defer any Stockingfish 4.0.0 product requirement.
+None. Every missing, partial or unverified requirement remains open.

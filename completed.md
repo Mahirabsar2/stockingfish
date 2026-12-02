@@ -1,6 +1,6 @@
 # Verified Stockingfish work
 
-Updated: 2026-12-01
+Updated: 2026-12-02
 Only executed evidence belongs here. Historical results are labelled as historical; setup results do not prove 4.0.0 application completion.
 
 ## Continuity and setup
@@ -22,7 +22,7 @@ Only executed evidence belongs here. Historical results are labelled as historic
 - Narrow source-archive privacy and atomic-publication fix: **12/12 publication tests passed** after reproduced failures; approved notes included, private/generated paths rejected, committed-only bytes retained and an existing archive preserved on failure.
 - Six-file C–E disposable restoration passed; nine-file final closure backup SHA-256 verified.
 - Selected credential-marker scan covered **482 public text files** without selected matches; not a complete secret audit.
-- All current P-400 product work remains pending. No new plugin/MCP/global setting or application-source change.
+- At the end of setup, P-400 product work was still pending. The setup itself made no plugin/MCP/global setting or application-source change. Later native implementation is recorded below.
 
 ## Existing release history — historical, not 4.0.0
 
@@ -31,4 +31,17 @@ Only executed evidence belongs here. Historical results are labelled as historic
 
 ## Explicit non-results
 
-No 4.0.0 product code, Compose build, Rust module, dual-FULL runtime, Chess960/all-theme recognition, exact artwork/device test, TalkBack verification, signed 4.0.0 APK or source archive has been completed in these setup phases.
+No 4.0.0 product code, Compose build, Rust module, dual-FULL runtime, Chess960/all-theme recognition, exact artwork/device test, TalkBack verification, signed 4.0.0 APK or source archive was completed by the setup phases themselves. The continuation below supersedes this historical setup-only status.
+
+## Native continuation — executed evidence, not feature-complete certification
+
+- Run `46707644622` built and signed the native Compose 4.0.0 APK from `cff73cf1cb8cf7bc1b5c2e0ef4c86f1d32d07b0c`; eight Room/DataStore/report tests passed. The previous failed DataStore migration and manifest lint checks were corrected before that successful run.
+- Exact downloaded artifacts were verified: package/version/API/debug flag, v2/v3 existing release certificate, stored/aligned resources, ARM64 libraries, embedded full NNUE hash and ZIP integrity. All 719 source entries matched the committed revision; private/generated exclusions passed. Evidence: root `dist/ci-46707644622/verification/VERIFIED.json`.
+- Actual engine/JNI libraries extracted from that APK passed **16 real FULL-engine assertions**, not simulated search statistics. Separate processes, actual pinned identity, MultiPV 1/3, deep-owned searches, cancellation/recovery and Chess960 were exercised.
+- Adaptive time policy failed compilation while missing, then passed **969 assertions**, including all 960 starting layouts and the 500–2000 ms/user-ceiling contract. Production wiring tests cover both native and capture entry points. Deep analysis budget remains independent.
+- Per-square confidence/diagnostics failed compilation while missing, then passed focused tests; masked squares retain unavailable values, orientation follows the same observed pieces, privacy excludes raw messages/PV/account paths, and opt-out/clear/persistence are exercised. A mate-score export regression failed, then passed with separate `mateWhite` and nullable centipawn telemetry.
+- The modern/legacy aapt2 compatibility regression passed **3 tests** with 9 invalid release variants rejected. The previous README legacy wording contract now passes without relabelling the actual development engine.
+- Fresh current-state core regression passed, including 15 seeded-game, 47 deep-pipeline, 969 adaptive-budget and 19 structured-confidence assertions; 151,319 exact raster/memory assertions also passed. The stale manual map was regenerated and the final Python discovery suite passed 79 tests.
+- Fresh real ONNX fixtures and all 18 artwork/palette/orientation combinations, 72 crop-jitter and 72 overlay/current-piece cases passed. These are available fixtures, not the unavailable exact user-supplied Deep Sea artwork.
+- The local Move Finder opponent-turn regression failed first, then passed after a production `UciEngine.shouldGuide` guard; native wiring now passes 10 contracts. Original launcher artwork preservation also passes its source-byte contract.
+- Current Android build/Robolectric, exact signed Actions artifacts and public release remain required. No installed-device, exact-artwork, low-memory, TalkBack, universal-theme or zero-bug result is claimed.

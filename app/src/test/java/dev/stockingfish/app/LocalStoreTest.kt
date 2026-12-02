@@ -113,6 +113,33 @@ class LocalStoreTest {
         }
     }
 
+    @Test fun capturedGameAndInternalReportPersistTogether() = runBlocking {
+        val game=PgnGame.parse("1. e4 e5 *")
+        fun result(p:ChessPosition):UciEngine.Result {
+            val move=p.legalMoves().first().uci();val score=UciEngine.Score(0,"+0.00")
+            val info=UciEngine.Info(1,20,28,100000L,200000L,500L,move,score,intArrayOf(100,800,100))
+            return UciEngine.Result(p.fen(),move,score,20,listOf(info),AnalysisStyle.Quality.BEST)
+        }
+        val before=result(game.position(0));val after=result(game.position(1))
+        val bestAfter=result(game.position(0).apply(game.position(0).move(before.move)))
+        val report=DeepAnalysis.Report(0,game.position(0),"e2e4",before.move,"Not provided","Unknown","Unavailable",
+            before,after,bestAfter,DeepAnalysis.BEST,"Internal comparison","Unavailable",true)
+        val id=LiveSessionStore.save(db,0,game.export(),report)
+        assertTrue(id>0)
+        assertEquals(id,LiveSessionStore.save(db,id,game.export(),report))
+        assertEquals(1,db.dao().games().size)
+        assertEquals("e2e4",JSONObject(db.dao().reports(id).single().reportJson).getString("uci"))
+        game.play("Nf3")
+        LiveSessionStore.save(db,id,game.export(),null)
+        assertEquals(3,PgnGame.parse(db.dao().games().single().pgn).moves.size)
+        assertEquals(1,db.dao().reports(id).size)
+        try {
+            LiveSessionStore.save(db,id,PgnGame.parse("1. d4 *").export(),report)
+            fail("Mismatched captured report accepted")
+        } catch(expected:IllegalArgumentException) { }
+        assertEquals(3,PgnGame.parse(db.dao().games().single().pgn).moves.size)
+    }
+
     @Test fun nativeDefaultsUseRequestedBaseline() {
         assertEquals(1000, NativeSettings().liveMs)
         assertEquals(5000, NativeSettings().deepMs)

@@ -21,6 +21,37 @@ class NativeWiring(unittest.TestCase):
   self.assertTrue('UciEngine.shouldGuide' in service, 'Capture must suppress opponent-turn recommendations')
   uncertain=service.split('private void softUncertain(String text){',1)[1].split('private void hardInvalidate',1)[0]
   self.assertIn('hasConfirmed=false',uncertain);self.assertIn('cancelEngine()',uncertain)
+ def test_adaptive_live_budget_is_wired_to_both_frontends(self):
+  model=(R/'native-ui/dev/stockingfish/app/NativeModel.kt').read_text()
+  coordinator=(R/'src/dev/stockingfish/app/DualEngineAnalysis.java').read_text()
+  self.assertIn('LiveSearchBudget.millis',model)
+  self.assertIn('LiveSearchBudget.millis',coordinator)
+  self.assertIn('settings.deepMs',model) # independent deep budget must remain unchanged
+ def test_confidence_diagnostics_are_wired(self):
+  service=(R/'src/dev/stockingfish/app/OverlayService.java').read_text()
+  model=(R/'native-ui/dev/stockingfish/app/NativeModel.kt').read_text()
+  ui=(R/'native-ui/dev/stockingfish/app/NativeActivity.kt').read_text()
+  recognizer=(R/'src/dev/stockingfish/app/BoardRecognizer.java').read_text()
+  for term,text in [('SessionLog.recognition',service),('SessionLog.performance',service),('SessionLog.performance',model),('SessionLog.json()',ui),('squareConfidence[square] = confidence',recognizer)]:
+   self.assertTrue(term in text, 'Missing production diagnostics wiring: '+term)
+ def test_live_game_uses_second_engine_and_explicit_seed(self):
+  service=(R/'src/dev/stockingfish/app/OverlayService.java').read_text()
+  model=(R/'native-ui/dev/stockingfish/app/NativeModel.kt').read_text()
+  ui=(R/'native-ui/dev/stockingfish/app/NativeActivity.kt').read_text()
+  for term in ['seed_pgn','tracker.seed(', 'liveGame.accept(', 'current.classify(', 'LiveSessionStore.save(', 'engine_deep_ms', 'publicReports', 'publicGamePgn']:
+   self.assertIn(term,service)
+  for term in ['OverlayService.publicReports','OverlayService.publicGamePgn','captureSeedPgn','engine_deep_ms']:
+   self.assertIn(term,model)
+  self.assertIn('model.captureSeedPgn()',ui)
+  self.assertIn('Candidate classification: Not yet analyzed',ui)
+ def test_local_move_finder_only_guides_the_selected_side(self):
+  model=(R/'native-ui/dev/stockingfish/app/NativeModel.kt').read_text()
+  refresh=model.split('fun refreshLive() {',1)[1].split('fun analyzeGame()',1)[0]
+  gate=refresh.index('UciEngine.shouldGuide') if 'UciEngine.shouldGuide' in refresh else -1
+  search=refresh.index('engine.search(')
+  self.assertGreaterEqual(gate,0,'Local Move Finder must reject an opponent-turn position before searching')
+  self.assertLess(gate,search)
+  self.assertIn("Opponent's turn",refresh)
  def test_native_release(self):
   t=(R/'.github/workflows/build.yml').read_text()
   for s in ['release/4.0.0','build-400.sh','assembleRelease','stockingfish-4.0.0-arm64.apk']: self.assertIn(s,t)

@@ -19,7 +19,7 @@ final class DualEngineAnalysis implements AutoCloseable {
  String identity(Role role){return (role==Role.FULL_RECOMMENDER?recommender:analyst).identity();}
  UciEngine.Result find(String fen,int millis)throws Exception {
   if(closed)throw new IOException("Engines closed");long token=generation.incrementAndGet();
-  UciEngine.Result result=recommender.search(fen,0,Math.max(500,Math.min(2000,millis)),null);
+  UciEngine.Result result=recommender.search(fen,0,LiveSearchBudget.millis(ChessPosition.fromFen(fen),millis),null);
   check(token);requireIdentity(recommender);if(!result.move.isEmpty())requireResult(result,fen,ChessPosition.fromFen(fen),"Move Finder");return result;
  }
  UciEngine.Result analyze(String fen,int depth,int millis)throws Exception{return analyze(fen,depth,millis,r->{});}
@@ -35,6 +35,11 @@ final class DualEngineAnalysis implements AutoCloseable {
   AnalysisStyle.Quality quality=DeepAnalysis.ordinary(Math.max(0,DeepAnalysis.outcome(baseline,p.whiteToMove)-DeepAnalysis.outcome(candidate,p.whiteToMove))).color;
   Verification v=new Verification(before,after,loss,baseline.depth,recommendation.depth,baseline.move,baseline.move.equals(recommendation.move),forced);check(token);
   return new UciEngine.Result(fen,recommendation.move,candidate.score,candidate.depth,recommendation.candidates,quality,recommendation.score,v);
+ }
+ DeepAnalysis.Report classify(PgnGame game,int ply,int millis,DeepAnalysis.Report previous)throws Exception {
+  if(closed)throw new IOException("Engines closed");long token=generation.get();
+  DeepAnalysis.Report report=new DeepAnalysis(analyst,()->!closed&&generation.get()==token).analyze(game,ply,millis,previous);
+  check(token);requireIdentity(analyst);return report;
  }
  private void requireIdentity(Engine e)throws IOException{String id=e.identity();if(id==null||id.contains("Lite")||!(id.equals("Stockfish 19")||id.equals("Stockfish dev-20261130-39a2bc72")))throw new IOException("Expected FULL Stockfish 19; got "+id);}
  private static void requireResult(UciEngine.Result r,String fen,ChessPosition p,String name)throws IOException{if(r==null||!fen.equals(r.fen)||r.score==null||r.depth<1||!legal(p,r.move))throw new IOException(name+" invalid, incomplete or stale");for(UciEngine.Info i:r.candidates)if(i!=null&&i.rank==1&&i.depth==r.depth&&i.move.equals(r.move)&&i.score!=null&&i.score.whiteCp==r.score.whiteCp)return;throw new IOException(name+" missing exact principal score");}

@@ -22,6 +22,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.foundation.background
@@ -55,6 +57,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.util.Locale
 
 class NativeActivity : ComponentActivity() {
@@ -102,7 +106,7 @@ class NativeActivity : ComponentActivity() {
             model.captureSettings(state.settings)
             context.getSharedPreferences("stockingfish3",Context.MODE_PRIVATE).edit().putBoolean("bot_mode",true).apply()
             context.startForegroundService(Intent(context,OverlayService::class.java).setAction(OverlayService.BEGIN)
-                .putExtra("code",result.resultCode).putExtra("data",result.data).putExtra("white_bottom",state.userWhite))
+                .putExtra("code",result.resultCode).putExtra("data",result.data).putExtra("white_bottom",state.userWhite).putExtra("seed_pgn",model.captureSeedPgn()))
             notice="Android screen sharing started; only confirmed positions receive guidance"
         } else {model.captureStopped();notice="Screen sharing declined; nothing captured"}
     }
@@ -117,19 +121,27 @@ class NativeActivity : ComponentActivity() {
     val backup= rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")){uri->if(uri!=null)scope.launch {
         try{val json=LocalBackup.export(LocalDatabase.get(context));context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use{it.write(json)};notice="Sanitized backup exported"}catch(e:Exception){notice="Backup failed: ${e.message}"}
     } }
+    val diagnosticExport=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")){uri->if(uri!=null)scope.launch {
+        try{
+            withContext(Dispatchers.IO){requireNotNull(context.contentResolver.openOutputStream(uri)){"Cannot open diagnostics destination"}.bufferedWriter().use{it.write(SessionLog.json())}}
+            notice="Sanitized diagnostics JSON exported; includes observed board pieces and confidence, not account names, screenshots or raw messages"
+        }catch(e:Exception){notice="Diagnostics export failed: ${e.message}"}
+    } }
     val restore= rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->if(uri!=null)scope.launch {
         try{val json=context.contentResolver.openInputStream(uri)?.bufferedReader()?.use{it.readText()}?:throw IllegalArgumentException("Cannot read backup");LocalBackup.restore(LocalDatabase.get(context),json);notice="Validated backup restored"}catch(e:Exception){notice="Backup rejected: ${e.message}"}
     } }
     LaunchedEffect(state.live?.fen,state.live?.move,state.status) {
-        if(state.live!=null)activity?.speakOnce("${if(state.position.contains(" w "))"White" else "Black"} to move. Recommended ${state.live!!.move}. ${state.live!!.quality.label}",state.settings)
+        if(state.live!=null)activity?.speakOnce("${if(state.position.contains(" w "))"White" else "Black"} to move. Recommended ${state.live!!.move}. ${state.candidateReport?.classification?.label?:"Classification pending"}",state.settings)
         else if(state.uncertainty!=null)activity?.speakOnce(state.uncertainty!!,state.settings)
     }
     
     val landscape= LocalConfiguration.current.screenWidthDp>600
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.safeDrawing)) {
         Row(Modifier.fillMaxWidth().padding(horizontal=18.dp,vertical=12.dp),verticalAlignment=Alignment.CenterVertically) {
+            Image(painterResource(dev.stockingfish.rebuild.R.drawable.ic_stockingfish),contentDescription=null,modifier=Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)))
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("STOCKINGFISH  /  04",style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold)
+                Text("Stockingfish 4",style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold)
                 Text(if(state.workspace==Workspace.MOVE_FINDER)"Move Finder" else "Deep Game Analysis",style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.SemiBold)
             }
             TextButton(onClick={showSettings=true}) { Text("Settings") }
@@ -140,31 +152,27 @@ class NativeActivity : ComponentActivity() {
         }
         if(notice!=null)Text(notice!!,Modifier.fillMaxWidth().padding(horizontal=18.dp,vertical=6.dp),style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.primary)
         if(landscape) Row(Modifier.weight(1f).padding(14.dp),horizontalArrangement=Arrangement.spacedBy(16.dp)) {
-            Column(Modifier.weight(.47f).verticalScroll(rememberScrollState())) {
+            Column(Modifier.weight(.56f).verticalScroll(rememberScrollState())) {
                 ChessBoard(state,Modifier.fillMaxWidth()) { model.playUci(it) }
                 BoardControls(state,model){showBoard=true}
+                CaptureControls(state,{capturePrompt=true}){context.startService(Intent(context,OverlayService::class.java).setAction(OverlayService.STOP));model.captureStopped()}
             }
-            Column(Modifier.weight(.53f).fillMaxHeight().verticalScroll(rememberScrollState())) {
+            Column(Modifier.weight(.44f).fillMaxHeight().verticalScroll(rememberScrollState())) {
                 StatusLine(state);EvaluationRail(state,Modifier.fillMaxWidth());WorkspaceContent(state,model,{showBoard=true},{import.launch(arrayOf("application/x-chess-pgn","text/plain"))},{export.launch("stockingfish-game.pgn")})
                 if(state.workspace==Workspace.DEEP_GAME_ANALYSIS) AnalysisReports(state)
             }
         } else Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal=16.dp)) {
-            Row(verticalAlignment=Alignment.Top,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                ChessBoard(state,Modifier.weight(1f)){model.playUci(it)}
-                EvaluationRail(state,Modifier.width(102.dp))
-            }
-            StatusLine(state); BoardControls(state,model){showBoard=true}
-            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                FilledTonalButton(onClick={capturePrompt=true},enabled=!OverlayService.running,modifier=Modifier.weight(1f)){Text("Live screen scan")}
-                OutlinedButton(onClick={context.startService(Intent(context,OverlayService::class.java).setAction(OverlayService.STOP));notice="Stopping capture"},enabled=OverlayService.running,modifier=Modifier.weight(1f)){Text("Stop scan")}
-            }
+            ChessBoard(state,Modifier.fillMaxWidth()){model.playUci(it)}
+            StatusLine(state)
+            EvaluationRail(state,Modifier.fillMaxWidth())
+            BoardControls(state,model){showBoard=true}
+            CaptureControls(state,{capturePrompt=true}){context.startService(Intent(context,OverlayService::class.java).setAction(OverlayService.STOP));model.captureStopped()}
             WorkspaceContent(state,model,{showBoard=true},{import.launch(arrayOf("application/x-chess-pgn","text/plain"))},{export.launch("stockingfish-game.pgn")})
             if(state.workspace==Workspace.DEEP_GAME_ANALYSIS)AnalysisReports(state)
         }
-        NavigationRail(state,model)
     }
     if(capturePrompt) AlertDialog(onDismissRequest={capturePrompt=false},title={Text("Local screen analysis")},text={Column {
-        Text("Only use permitted bot, practice or post-game positions. Screen sharing stays on-device. No recording or automatic moves. Android asks for fresh screen-sharing consent each session.")
+        Text("Use permitted practice or post-game positions only. The current local FEN/PGN seeds capture, including a game already in progress. Load the correct position first. Screen sharing stays on-device; no recording or automatic moves.")
         SettingToggle("I will use a permitted practice position",practiceConsent){practiceConsent=it}
         TextButton(onClick={context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:${context.packageName}")))}){Text("Grant overlay permission")}
         TextButton(onClick={context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))}){Text("Optional accessibility safeguard")}
@@ -177,7 +185,7 @@ class NativeActivity : ComponentActivity() {
         }
     }){Text("Ask Android to share screen")}},dismissButton={TextButton(onClick={capturePrompt=false}){Text("Cancel")}})
     if(showBoard) AlertDialog(onDismissRequest={showBoard=false},title={Text("Position and move input")},text={Column {
-        Text("Paste FEN or PGN to resynchronize; enter SAN or UCI to play a legal move. For Chess960 use file-letter castling rights.")
+        Text("Paste the current FEN or game PGN before starting capture, including games already in progress. Hidden turn/castling/en-passant state is never guessed. Stop capture to replace its seed.")
         OutlinedTextField(value=positionInput,onValueChange={positionInput=it},label={Text("FEN, PGN, SAN or UCI")},modifier=Modifier.fillMaxWidth())
     }},confirmButton={TextButton(onClick={
         val input=positionInput.trim();val fen=runCatching{ChessPosition.fromFen(input)}.getOrNull()
@@ -187,7 +195,7 @@ class NativeActivity : ComponentActivity() {
         showBoard=false
     }){Text("Load / play")}},dismissButton={TextButton(onClick={showBoard=false}){Text("Cancel")}})
     if(showSettings) SettingsSheet(state.settings,{showSettings=false},{model.saveSettings(it)},
-        {backup.launch("stockingfish-backup.json")},{restore.launch(arrayOf("application/json"))},{model.clearLocalData();notice="Local games and analyses cleared"})
+        {backup.launch("stockingfish-backup.json")},{restore.launch(arrayOf("application/json"))},{model.clearLocalData();notice="Local games and analyses cleared"},{diagnosticExport.launch("stockingfish-diagnostics.json")})
 }
 
 @Composable private fun WorkspaceButton(label:String,active:Boolean,modifier:Modifier,onClick:()->Unit){
@@ -223,7 +231,7 @@ class NativeActivity : ComponentActivity() {
             val played=state.reports.getOrNull(state.selectedPly)?.playedUci
             val recommendation=state.live?.takeIf{it.fen==state.position}?.move
             val highlighted=if(state.workspace==Workspace.DEEP_GAME_ANALYSIS)played else recommendation
-            val quality=if(state.workspace==Workspace.DEEP_GAME_ANALYSIS)state.reports.getOrNull(state.selectedPly)?.classification?.color else state.live?.quality
+            val quality=if(state.workspace==Workspace.DEEP_GAME_ANALYSIS)state.reports.getOrNull(state.selectedPly)?.classification?.color else state.candidateReport?.classification?.color
             for(row in 0..7)for(col in 0..7){
                 val file=if(state.userWhite)col else 7-col;val rank=if(state.userWhite)7-row else row
                 val sq=rank*8+file;val rect=Offset(col*cell,row*cell);val squareSize=Size(cell,cell)
@@ -287,25 +295,34 @@ private fun pieceName(p:Char)=when(p.lowercaseChar()){'k'->"${if(p.isUpperCase()
     val score=result?.score
     val white=score?.whiteCp?:0
     val moverWhite=remember(state.position){runCatching{ChessPosition.fromFen(state.position).whiteToMove}.getOrDefault(true)}
-    val ep=result?.principal()?.let{DeepAnalysis.expected(it,moverWhite)}
-    val forecast=state.forecast
-    val predicted=forecast?.let{DeepAnalysis.outcome(it,moverWhite)}
+    val report=state.candidateReport
+    val ep=report?.epBefore?:result?.principal()?.let{DeepAnalysis.expected(it,moverWhite)}
+    val predicted=report?.epAfter
     Column(modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xff17232c)).padding(8.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
         Text("WHITE SCORE",color=Color(0xffa7b6bb),style=MaterialTheme.typography.labelSmall)
-        Box(Modifier.fillMaxWidth().height(120.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xfff0eadd))) {
+        Box(Modifier.fillMaxWidth().height(34.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xfff0eadd))) {
             Box(Modifier.fillMaxWidth().fillMaxHeight((.5f-(white/1200f).coerceIn(-.48f,.48f))).align(Alignment.TopCenter).background(Color(0xff273540)))
             Text(score?.label?:"Unavailable",Modifier.align(Alignment.Center).background(Color(0xff17232c)).padding(horizontal=5.dp,vertical=2.dp),color=Color.White,fontFamily=FontFamily.Monospace,style=MaterialTheme.typography.labelLarge)
         }
         val san=result?.let{runCatching{ChessPosition.fromFen(it.fen).san(ChessPosition.fromFen(it.fen).move(it.move))}.getOrDefault("Unavailable")}
         Text("Best · ${san?:"Unavailable"}",color=Color(0xff9bce7b),style=MaterialTheme.typography.labelMedium)
         Text("UCI · ${result?.move?:"Unavailable"}",color=Color(0xffcbd8d6),style=MaterialTheme.typography.labelSmall)
-        Text(result?.quality?.label?:"Unrated",color=Color(0xffcbd8d6),style=MaterialTheme.typography.labelSmall)
-        Text("Predicted after move · ${forecast?.let{DeepAnalysis.label(it,moverWhite)}?:"Unavailable"}",color=Color.White,style=MaterialTheme.typography.labelSmall)
+        Text(report?.let{"Candidate · ${it.classification.label}${if(it.uncertain)" · uncertain" else ""}"}?:"Candidate classification: Not yet analyzed",color=Color(0xffcbd8d6),style=MaterialTheme.typography.labelSmall)
+        Text("Predicted after move · ${report?.afterScore?:"Unavailable"}",color=Color.White,style=MaterialTheme.typography.labelSmall)
         Text("Mover EP estimate · ${ep?.let{String.format(Locale.US,"%.3f",it)}?:"Unavailable"}",color=Color(0xffcbd8d6),style=MaterialTheme.typography.labelSmall)
         Text("EP change · ${if(ep!=null&&predicted!=null)String.format(Locale.US,"%+.3f",predicted-ep) else "Unavailable"}",color=Color(0xffcbd8d6),style=MaterialTheme.typography.labelSmall)
         Text(DeepAnalysis.statistics(result?.principal()),color=Color(0xffa7b6bb),style=MaterialTheme.typography.labelSmall,fontFamily=FontFamily.Monospace)
         Text("PV · ${result?.principal()?.pv?:"Unavailable"}",color=Color(0xffcbd8d6),style=MaterialTheme.typography.labelSmall)
         Text("Scores are measured. EP is an estimate; short searches remain uncertain.",color=Color(0xffa7b6bb),style=MaterialTheme.typography.labelSmall)
+    }
+}
+
+@Composable private fun CaptureControls(state:NativeUiState,onStart:()->Unit,onStop:()->Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical=4.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+        if(state.captureActive) {
+            Text("Live deep analysis",Modifier.weight(1f).align(Alignment.CenterVertically),style=MaterialTheme.typography.labelLarge,color=MaterialTheme.colorScheme.primary)
+            OutlinedButton(onClick=onStop,modifier=Modifier.heightIn(min=48.dp)){Text("Stop scan")}
+        } else FilledTonalButton(onClick=onStart,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text("Start screen analysis")}
     }
 }
 
@@ -341,7 +358,8 @@ private fun pieceName(p:Char)=when(p.lowercaseChar()){'k'->"${if(p.isUpperCase()
             OutlinedButton(onClick={runCatching{model.loadFen(text)}}){Text("Load FEN")}
             OutlinedButton(onClick=onBoard){Text("Board")}
         }
-        Button(onClick=model::analyzeGame,enabled=!state.busy,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(if(state.busy)"Analyzing every move…" else "Analyze complete game")}
+        if(state.captureActive)Text("Live deep engine classifies both players' recorded moves. Stop capture to replay or analyze longer.",style=MaterialTheme.typography.bodySmall)
+        else Button(onClick=model::analyzeGame,enabled=!state.busy,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(if(state.busy)"Analyzing every move…" else "Analyze complete game")}
     }
 }
 
@@ -377,13 +395,14 @@ private fun pieceName(p:Char)=when(p.lowercaseChar()){'k'->"${if(p.isUpperCase()
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable private fun SettingsSheet(settings:NativeSettings,onClose:()->Unit,onSave:(NativeSettings)->Unit,onBackup:()->Unit,onRestore:()->Unit,onClear:()->Unit) {
+@Composable private fun SettingsSheet(settings:NativeSettings,onClose:()->Unit,onSave:(NativeSettings)->Unit,onBackup:()->Unit,onRestore:()->Unit,onClear:()->Unit,onDiagnostics:()->Unit) {
     var s by remember(settings){mutableStateOf(settings)}
     ModalBottomSheet(onDismissRequest=onClose) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal=20.dp).padding(bottom=26.dp)) {
             Text("Settings",style=MaterialTheme.typography.headlineSmall)
-            Text("Two independent Full Stockfish 19 processes · same build and network · coordinated CPU · no Elo or depth limit",style=MaterialTheme.typography.bodySmall)
-            Text("Move Finder · ${s.liveMs} ms",style=MaterialTheme.typography.titleSmall)
+            Text("Two independent FULL Stockfish development processes · identical build and NNUE · no Elo or depth limit",style=MaterialTheme.typography.bodySmall)
+            Text("Move Finder maximum · ${s.liveMs} ms",style=MaterialTheme.typography.titleSmall)
+            Text("Adaptive 0.5 seconds to this maximum. Branching, captures, promotions and check receive more time; normal target 1 second.",style=MaterialTheme.typography.bodySmall)
             Slider(s.liveMs.toFloat(),{s=s.copy(liveMs=it.toInt().coerceIn(500,2000))},valueRange=500f..2000f,steps=2)
             Text("Deep Analysis · ${s.deepMs/1000}s per position",style=MaterialTheme.typography.titleSmall)
             Slider(s.deepMs.toFloat(),{s=s.copy(deepMs=it.toInt().coerceIn(500,120000))},valueRange=500f..120000f)
@@ -400,6 +419,8 @@ private fun pieceName(p:Char)=when(p.lowercaseChar()){'k'->"${if(p.isUpperCase()
             SettingToggle("Save local diagnostics",s.diagnostics){s=s.copy(diagnostics=it)}
             Text("Arrow thickness · ${s.arrowWidth.toInt()} px");Slider(s.arrowWidth,{s=s.copy(arrowWidth=it)},valueRange=1f..12f)
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) { OutlinedButton(onClick=onBackup){Text("Export backup")};OutlinedButton(onClick=onRestore){Text("Restore backup")} }
+            OutlinedButton(onClick=onDiagnostics,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text("Export sanitized diagnostics JSON")}
+            Text("Diagnostics include observed board pieces, square confidence, recovery events and genuine engine measurements. Screenshots, account names and raw messages are excluded.",style=MaterialTheme.typography.bodySmall)
             var confirmClear by remember { mutableStateOf(false) }
             OutlinedButton(onClick={confirmClear=true},modifier=Modifier.fillMaxWidth()){Text("Clear local games and analyses")}
             if(confirmClear) AlertDialog(onDismissRequest={confirmClear=false},title={Text("Delete local game data?")},text={Text("Games and saved analyses will be deleted. Export a backup first. Preferences remain unchanged.")},confirmButton={TextButton(onClick={confirmClear=false;onClear()}){Text("Delete local data")}},dismissButton={TextButton(onClick={confirmClear=false}){Text("Cancel")}})

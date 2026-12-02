@@ -3,11 +3,11 @@ import java.util.*;
 public final class DeepPipelineTests {
  static int checks; static void check(boolean value,String why){checks++;if(!value)throw new AssertionError(why);}
  static final class Fake implements DualEngineAnalysis.Engine {
-  final List<String> calls=new ArrayList<>();
+  final List<String> calls=new ArrayList<>(); Runnable onSearch;
   public String identity(){return "Stockfish dev-20261130-39a2bc72";}
   public void cancel(){} public void close(){}
   public UciEngine.Result search(String fen,int depth,int ms,String root){
-   calls.add(fen);ChessPosition p=ChessPosition.fromFen(fen);
+   calls.add(fen);if(onSearch!=null)onSearch.run();ChessPosition p=ChessPosition.fromFen(fen);
    if(p.legalMoves().isEmpty())return new UciEngine.Result(fen,"",null,0,Collections.emptyList(),AnalysisStyle.Quality.BEST);
    String move=root==null?p.legalMoves().get(0).uci():root;
    UciEngine.Score score=new UciEngine.Score(0,"+0.00");
@@ -34,6 +34,21 @@ public final class DeepPipelineTests {
   check(DeepAnalysis.ratingSystem("","https://lichess.org.evil.test").equals("Unknown"),"no spoofed platform detection");
   check(DeepAnalysis.ratingValue("?").equals("Not provided"),"rating never invented");
   check(DeepAnalysis.ratingValue("1800?").equals("Not provided"),"unreliable rating rejected");
+  Fake finder=new Fake(), analyst=new Fake();
+  try(DualEngineAnalysis dual=new DualEngineAnalysis(finder,analyst)) {
+   dual.classify(game,0,2500,null);
+   check(finder.calls.isEmpty(),"Move Finder never receives played-move classification searches");
+   check(analyst.calls.size()==3,"the second FULL engine owns all classification comparisons");
+  }
+  java.util.concurrent.atomic.AtomicBoolean valid=new java.util.concurrent.atomic.AtomicBoolean(true);
+  Fake stale=new Fake();stale.onSearch=()->valid.set(false);
+  try { new DeepAnalysis(stale,valid::get).analyze(game,0,2500,null);throw new AssertionError("stale pipeline continued"); }
+  catch(java.util.concurrent.CancellationException expected) { checks++; }
+  check(stale.calls.size()==1,"position invalidation between comparisons stops further engine searches");
+  try(java.io.InputStream input=new java.io.FileInputStream("assets/openings-v4.tsv")){OpeningReference.load(input);}
+  DeepAnalysis.Report opening=new DeepAnalysis(new Fake()).analyze(game,0,2500,null);
+  check(opening.classification.label.equals("Book"),"actual referenced opening move is Book, not default Best");
+  check(opening.reason.contains("Recognized opening reference"),"Book includes reference provenance");
   System.out.println("PASS "+checks+" deep pipeline assertions");
  }
 }

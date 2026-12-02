@@ -15,10 +15,12 @@ final class BoardRecognizer implements AutoCloseable {
         final char[] canonical;
         final RectF bounds;
         final float min, mean;
+        final RecognitionConfidence confidence;
         byte[][] silhouettes;
         char[] resolvedCanonical;
-        Detection(char[] board, RectF bounds, float min, float mean) {
-            canonical = board;
+        Detection(char[] board, RectF bounds, float min, float mean, RecognitionConfidence confidence) {
+            canonical = board.clone();
+            this.confidence = confidence;
             this.bounds = new RectF(bounds);
             this.min = min;
             this.mean = mean;
@@ -36,6 +38,7 @@ final class BoardRecognizer implements AutoCloseable {
     private long learningSince;
     private ThemeTemplates learned;
     RectF lastGeometry;
+    RecognitionConfidence lastConfidence;
     String diagnostic = "Looking for an 8 × 8 board";
 
     BoardRecognizer(Context context) throws Exception {
@@ -85,6 +88,7 @@ final class BoardRecognizer implements AutoCloseable {
     synchronized List<Detection> detect(Bitmap source, RectF covered, RectF hiddenPiece) throws Exception {
         if (closed) throw new IOException("Recognizer closed");
         lastGeometry = null;
+        lastConfidence = null;
         if (source == null || source.getWidth() < 240 || source.getHeight() < 240)
             return Collections.emptyList();
         int w = source.getWidth(), h = source.getHeight();
@@ -169,8 +173,11 @@ final class BoardRecognizer implements AutoCloseable {
             if (unknown == -2) { diagnostic = "Overlay grid moved — waiting for a clear frame"; continue; }
             if (learned != null) {
                 ThemeTemplates.Read read = learned.classify(fullPixels, w, h, aligned, unknown);
+                ThemeTemplates.Read measured = learned.lastRead;
+                RecognitionConfidence observation = measured == null ? null : new RecognitionConfidence(measured.board, measured.confidences, "Theme");
+                if (lastConfidence == null) lastConfidence = observation;
                 if (read != null && plausible(read.board))
-                    out.add(new Detection(read.board, original, read.minimum, read.mean));
+                    out.add(new Detection(read.board, original, read.minimum, read.mean, observation));
             } else {
                 float[] data = FrameTiles.extract(fullPixels, w, h, aligned.x, aligned.y, aligned.size);
                 try (OnnxTensor tensor = OnnxTensor.createTensor(env, FloatBuffer.wrap(data), new long[]{64, 1024});
@@ -180,10 +187,12 @@ final class BoardRecognizer implements AutoCloseable {
                     float[][] probs = (float[][]) value;
                     if (probs.length != 64) continue;
                     char[] board = new char[64];
+                    float[] squareConfidence = new float[64];
+                    Arrays.fill(squareConfidence, Float.NaN);
                     float min = 1, sum = 0;
                     boolean valid = true;
                     for (int square = 0; square < 64; square++) {
-                        if (square == unknown) { board[square] = '?'; sum += 1; continue; }
+                        if (square == unknown) { board[square] = '?'; continue; }
                         if (probs[square].length != 13) { valid = false; break; }
                         int label = 0;
                         float confidence = -1;
@@ -193,12 +202,17 @@ final class BoardRecognizer implements AutoCloseable {
                         }
                         if (!Float.isFinite(confidence) || confidence < 0) { valid = false; break; }
                         board[square] = LABELS[label];
+                        squareConfidence[square] = confidence;
                         sum += confidence;
                         min = Math.min(min, confidence);
                     }
-                    float mean = sum / 64;
+                    int measured = 0;
+                    for(float certainty:squareConfidence)if(Float.isFinite(certainty))measured++;
+                    float mean = measured==0?0:sum/measured;
+                    RecognitionConfidence observation = new RecognitionConfidence(board, squareConfidence, "ONNX");
+                    if (lastConfidence == null) lastConfidence = observation;
                     if (valid && plausible(board) && min >= MIN_CONFIDENCE && mean >= .80f)
-                        out.add(new Detection(board, original, min, mean));
+                        out.add(new Detection(board, original, min, mean, observation));
                 }
             }
         }
@@ -207,6 +221,7 @@ final class BoardRecognizer implements AutoCloseable {
             detection.silhouettes = PieceSilhouette.extract(fullPixels, w, h, crop, detection.canonical);
         }
         out.sort((a, b) -> Float.compare(b.mean, a.mean));
+        if (!out.isEmpty()) lastConfidence = out.get(0).confidence;
         if (out.size() > 1 && out.get(0).mean - out.get(1).mean < .03f
                 && !Arrays.equals(out.get(0).canonical, out.get(1).canonical)) {
             diagnostic = "Alignment contested — keep the board clear";

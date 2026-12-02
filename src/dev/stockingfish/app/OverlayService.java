@@ -29,6 +29,12 @@ public final class OverlayService extends Service {
     static volatile String publicFen="";
     static volatile boolean publicWhiteBottom=true;
     static volatile float publicConfidence;
+    static volatile String publicGamePgn="", publicDeepStatus="Deep analysis waiting for confirmed history";
+    static volatile List<DeepAnalysis.Report> publicReports=java.util.Collections.emptyList();
+    static volatile DeepAnalysis.Report publicCandidateReport;
+    static volatile long publicGameId;
+    private LiveGameSession liveGame=new LiveGameSession(new PgnGame());
+    private final java.util.concurrent.CopyOnWriteArrayList<DeepAnalysis.Report> liveReports=new java.util.concurrent.CopyOnWriteArrayList<>();
     private static final String CHANNEL="stockingfish_capture";
     private final Handler main=new Handler(Looper.getMainLooper());
     private final ExecutorService visionWorker=Executors.newSingleThreadExecutor();
@@ -129,6 +135,12 @@ public final class OverlayService extends Service {
         if(data==null||code!=Activity.RESULT_OK){publicStatus="Fresh Android screen-share consent required";stopSelf();return START_NOT_STICKY;}
         try{
             session.practice=prefs.getBoolean("bot_mode",false);
+            String seedText=intent.getStringExtra("seed_pgn");
+            PgnGame seed=seedText==null?new PgnGame():PgnGame.parse(seedText);
+            liveGame=new LiveGameSession(seed);tracker.seed(liveGame.position());
+            publicGamePgn=seed.export();publicReports=java.util.Collections.emptyList();publicCandidateReport=null;publicGameId=0;
+            publicDeepStatus="Deep analysis waiting for confirmed history";
+            try(java.io.InputStream openings=getAssets().open("openings-v4.tsv")){OpeningReference.load(openings);}
             projection=((MediaProjectionManager)getSystemService(MEDIA_PROJECTION_SERVICE)).getMediaProjection(code,data);
             projectionCallback=new MediaProjection.Callback(){
                 @Override public void onStop(){publicStatus="Screen share stopped by Android — tap Start and approve again";stopSelf();}
@@ -144,7 +156,7 @@ public final class OverlayService extends Service {
             };
             displays.registerDisplayListener(displayListener,main);
             running=true;target=!ChessBotAccessibilityService.connected||ChessBotAccessibilityService.chessForeground;
-            status="Looking for a standard Chess.com board";publicResult=null;
+            status="Looking for the seeded board · current FEN/PGN history retained";publicResult=null;
             SessionLog.add("INFO","Live capture started; Pinned FULL Stockfish development build; two independent full-strength roles, no Lite");
             ensureOverlay();
             if(intent.getBooleanExtra("fresh_theme",false))startLearning(intent.getBooleanExtra("white_bottom",true));
@@ -253,6 +265,11 @@ public final class OverlayService extends Service {
                         if(stability.accept(key,SystemClock.elapsedRealtime(),read.min>=.7f))
                             tracked=activeTracker.observeBoth(read.canonical,read.min,SystemClock.elapsedRealtime());
                     }else stability.reset();
+                    if(recognizer.lastConfidence!=null&&epoch==frameEpoch){
+                        GameTracker.State orientation=tracked;
+                        boolean confirmed=orientation!=null&&orientation.confirmed;
+                        SessionLog.recognition(recognizer.lastConfidence,confirmed&&orientation.whiteBottom,confirmed,tracked!=null&&tracked.confirmed);
+                    }
                 }catch(Exception error){failure=error;}
                 catch(OutOfMemoryError error){failure=new IllegalStateException("Low memory — pause capture, close other apps, then resume",error);}
                 finally{if(shot!=null)shot.recycle();}
@@ -308,24 +325,28 @@ public final class OverlayService extends Service {
             }
         }
         pieceMasks=nextMasks;maskPlacement=confirmed;
+        if(liveGame.accept(state)<0){softUncertain("Observed moves do not match the seeded game — load the correct FEN/PGN");return;}
+        publicGamePgn=liveGame.snapshot().export();
         String next=state.position.fen();boolean changed=!fen.equals(next);
         if(changed){previousAnalysis=cache;observedMove=state.move;if(!observedMove.isEmpty())SessionLog.add("MOVE","Played "+observedMove);}
         boolean need=changed||!analyzingFen.equals(next);
         fen=next;hasConfirmed=true;liveDisplay.confirm(SystemClock.elapsedRealtime());
         status="Confirmed · "+(state.position.whiteToMove?"White":"Black")+" to move";
-        if(!UciEngine.shouldGuide(state.position.whiteToMove,whiteBottom)) {
-            session.invalidate();cancelEngine();analyzingFen="";
-            if(cache!=null)retainedAnalysis=cache;
-            cache=null;engineStatus="Opponent's turn · tracking silently";
-        } else if(need){
-            long token=session.confirm(fen);cancelEngine();analyzingFen=fen;
-            if(cache!=null&&cache.principal()!=null&&cache.fen.equals(fen))engineStatus="Two Full Stockfish 19 engines · verified current position";
-            else{if(cache!=null)retainedAnalysis=cache;cache=null;engineStatus="Full Stockfish 19 · recommending; second Full analysis pending";analyze(fen,token);}
+        boolean guide=UciEngine.shouldGuide(state.position.whiteToMove,whiteBottom);
+        if(!guide){if(cache!=null)retainedAnalysis=cache;cache=null;engineStatus="Opponent's turn · tracking silently";}
+        if(need){
+            cancelEngine();long token=session.confirm(fen);analyzingFen=fen;publicCandidateReport=null;
+            if(cache!=null)retainedAnalysis=cache;cache=null;
+            if(guide)engineStatus="Move Finder searching · independent deep analysis queued";
+            analyze(fen,token,guide);
         }
         publish();
     }
     private void learnTheme(){
         if(stopping||!running||learningDialog!=null)return;
+        if(!liveGame.position().fen().equals(ChessPosition.START_FEN)){
+            publicDeepStatus="Theme learning needs an untouched standard start. Stop scan, load that start, then restart.";return;
+        }
         calibrationPrompt=true;epoch++;hardInvalidate("Confirm starting board before learning a theme");
         AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Learn this piece theme")
                 .setMessage("Confirm an untouched standard starting position: all 32 pieces on their original squares, before any moves. Keep the whole board visible. Only use a permitted bot/practice game.\n\nChoose the side nearest the bottom. Samples stay in memory for this screen-share session only.")
@@ -337,7 +358,7 @@ public final class OverlayService extends Service {
         try{dialog.show();}catch(Exception error){calibrationPrompt=false;learningDialog=null;hardInvalidate("Theme confirmation unavailable — restart capture");}
     }
     private void startLearning(boolean whiteBottom){
-        epoch++;stability.reset();tracker=new GameTracker();cache=null;fen="";observedPlacement="";previousAnalysis=null;observedMove="";
+        epoch++;stability.reset();tracker=new GameTracker();tracker.seed(liveGame.position());cache=null;fen="";observedPlacement="";previousAnalysis=null;observedMove="";
         hardInvalidate("Learning theme — keep the untouched starting board still");
         SessionLog.add("INFO","Learning fresh starting theme; "+(whiteBottom?"White":"Black")+" at bottom");
         try{visionWorker.execute(()->{try{if(recognizer==null)recognizer=new BoardRecognizer(this);recognizer.beginLearning(whiteBottom);}
@@ -354,35 +375,71 @@ public final class OverlayService extends Service {
         if(captureHandler!=null)captureHandler.post(this::clearMailbox);
         status=text;publish();
     }
-    private void cancelEngine(){DualEngineAnalysis current=engine;if(current!=null)current.cancel();}
-    private void analyze(String requested,long token){
-        final int depth=UiState.depth(prefs.getInt("engine_depth",12)),millis=UiState.thinkMillis(prefs.getInt("engine_time_ms",900));
+    private void cancelEngine(){publicCandidateReport=null;DualEngineAnalysis current=engine;if(current!=null)current.cancel();}
+    private void analyze(String requested,long token,boolean guide){
+        final int millis=Math.max(500,Math.min(2000,prefs.getInt("engine_time_ms",1000)));
+        final int deepMillis=Math.max(500,Math.min(120000,prefs.getInt("engine_deep_ms",5000)));
+        final PgnGame game=liveGame.snapshot();
         try{engineWorker.execute(()->{
+            boolean recommendationReady=false;
             try{
                 if(!session.canPublish(token,requested))return;
                 if(engine==null){File directory=new File(getApplicationInfo().nativeLibraryDir);
                     UciEngine finder=new UciEngine(directory,DualEngineAnalysis.Role.FULL_RECOMMENDER);
                     UciEngine analyst=new UciEngine(directory,DualEngineAnalysis.Role.FULL_ANALYST);
-                    int threads=Math.min(Runtime.getRuntime().availableProcessors(),prefs.getInt("engine_threads",2));
+                    int threads=Math.max(1,Math.min(Runtime.getRuntime().availableProcessors(),prefs.getInt("engine_threads",2)));
                     android.app.ActivityManager.MemoryInfo memory=new android.app.ActivityManager.MemoryInfo();
                     ((android.app.ActivityManager)getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(memory);
                     int safeHash=Math.min(prefs.getInt("engine_hash_mb",256),memory.lowMemory||memory.availMem<1000000000L?32:memory.availMem<1800000000L?128:256);
                     finder.configure(threads,safeHash,1);analyst.configure(threads,safeHash,3);
                     engine=new DualEngineAnalysis(finder,analyst);}
                 final DualEngineAnalysis current=engine;
-                UciEngine.Result result=current.find(requested,Math.max(500,Math.min(2000,millis)));
-                main.post(()->{
-                    if(session.canPublish(token,requested)&&requested.equals(fen)&&result.principal()!=null){
-                        cache=result;retainedAnalysis=result;
-                        engineStatus=current.identity(DualEngineAnalysis.Role.FULL_RECOMMENDER)+" · "+DeepAnalysis.statistics(result.principal());
-                        SessionLog.add("ANALYSIS","Move Finder "+result.move+" | "+engineStatus);
-                        logPlayed(result);publish();
-                    }
-                });
+                UciEngine.Result recommendation=null;
+                if(guide){
+                    recommendation=current.find(requested,millis);
+                    final UciEngine.Result result=recommendation;
+                    SessionLog.performance(result.principal());recommendationReady=true;
+                    main.post(()->{
+                        if(session.canPublish(token,requested)&&requested.equals(fen)&&result.principal()!=null){
+                            cache=result;retainedAnalysis=result;
+                            engineStatus=current.identity(DualEngineAnalysis.Role.FULL_RECOMMENDER)+" · "+DeepAnalysis.statistics(result.principal());
+                            publish();
+                        }
+                    });
+                }
+                if(!session.canPublish(token,requested))return;
+                publicGameId=LiveSessionStore.save(this,publicGameId,game.export(),null);
+                DeepAnalysis.Report prior=liveReports.isEmpty()?null:liveReports.get(liveReports.size()-1);
+                for(int ply=liveReports.size();ply<game.moves.size();ply++){
+                    if(!session.canPublish(token,requested))return;
+                    publicDeepStatus="Deep engine classifying played move "+(ply+1)+" / "+game.moves.size();
+                    DeepAnalysis.Report report=current.classify(game,ply,deepMillis,prior);
+                    if(!session.canPublish(token,requested))return;
+                    publicGameId=LiveSessionStore.save(this,publicGameId,game.export(),report);
+                    SessionLog.performance(report.stats);SessionLog.performance(report.afterStats);SessionLog.performance(report.bestStats);
+                    liveReports.add(report);prior=report;
+                    publicReports=java.util.Collections.unmodifiableList(new java.util.ArrayList<>(liveReports));
+                }
+                if(recommendation!=null&&!recommendation.move.isEmpty()&&session.canPublish(token,requested)){
+                    PgnGame candidate=PgnGame.parse(game.export());candidate.play(recommendation.move);
+                    publicDeepStatus="Deep engine evaluating the candidate · independent budget";
+                    DeepAnalysis.Report forecast=current.classify(candidate,game.moves.size(),deepMillis,prior);
+                    if(session.canPublish(token,requested))publicCandidateReport=forecast;
+                }
+                if(session.canPublish(token,requested)){
+                    publicDeepStatus="Deep engine · "+liveReports.size()+" played moves classified internally";
+                    main.post(()->{if(session.canPublish(token,requested))publish();});
+                }
             }catch(CancellationException ignored){}
-            catch(Exception error){SessionLog.add("ERROR","Dual engines: "+shortError(error));main.post(()->{
-                if(session.canPublish(token,requested)){cache=null;analyzingFen="";engineStatus="Verification failed — no recommendation: "+shortError(error);publish();}
-            });}
+            catch(Exception error){
+                SessionLog.add("ERROR","Live analysis: "+shortError(error));
+                final boolean keepRecommendation=recommendationReady;
+                main.post(()->{if(session.canPublish(token,requested)){
+                    publicDeepStatus="Deep analysis pending retry: "+shortError(error);analyzingFen="";
+                    if(guide&&!keepRecommendation){cache=null;engineStatus="Move Finder unavailable: "+shortError(error);}
+                    publish();
+                }});
+            }
         });}catch(RejectedExecutionException ignored){}
     }
     private void logPlayed(UciEngine.Result after){
@@ -451,7 +508,7 @@ public final class OverlayService extends Service {
         }
     }
     @Override public void onDestroy(){
-        stopping=true;running=false;epoch++;session.stop();cancelEngine();liveDisplay.clear();publicResult=null;publicEvaluation=null;publicConfidence=0;
+        stopping=true;running=false;epoch++;session.stop();cancelEngine();liveDisplay.clear();publicResult=null;publicEvaluation=null;publicConfidence=0;publicFen="";
         if(learningDialog!=null)learningDialog.dismiss();main.removeCallbacksAndMessages(null);
         if(prefs!=null&&prefListener!=null)prefs.unregisterOnSharedPreferenceChangeListener(prefListener);
         if(displayListener!=null)displays.unregisterDisplayListener(displayListener);

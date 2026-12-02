@@ -24,6 +24,17 @@ class SourceContract(unittest.TestCase):
         # Gradle assigns debuggability per build variant; hardcoding it fails release lint.
         self.assertNotIn(A + 'debuggable', manifest.find('application').attrib)
 
+    def test_preserve_old_logo_with_native_android_mask(self):
+        artwork = ROOT / 'res/drawable/ic_stockingfish.xml'
+        self.assertEqual(hashlib.sha256(artwork.read_bytes()).hexdigest(),
+                         '4b249efb3d6a572feef68863e48c940992c36bfa1cdb4dd39cc1b693e8bf0d8e')
+        for name in ['ic_launcher', 'ic_launcher_round']:
+            adaptive = ET.parse(ROOT / f'res/mipmap-anydpi-v26/{name}.xml').getroot()
+            self.assertEqual(adaptive.tag, 'adaptive-icon')
+            self.assertEqual(adaptive.find('foreground').attrib[A + 'drawable'], '@drawable/ic_stockingfish')
+        colors = ET.parse(ROOT / 'res/values/native_colors.xml').getroot()
+        self.assertEqual(colors.find("color[@name='launcher_background']").text, '#101612')
+
     def test_accessibility_scope(self):
         config = ET.parse(ROOT / 'res/xml/chessbot_accessibility.xml').getroot()
         for name in ['canRetrieveWindowContent', 'canPerformGestures', 'canTakeScreenshot']:

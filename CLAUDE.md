@@ -7,14 +7,14 @@
 - Read `.claude/context.md`, then the latest `.claude/handoffs/` record before continuing work.
 - Start each chat with a task list from its prompt. Update it at verified milestones.
 - Portable `.claude/commands/` files are procedures, not proof of registered AndroidHarness slash commands or hooks.
-- Setup phase approvals are recorded in `SETUP_SPEC.md`; application work remains paused until setup/design gates are satisfied.
+- Setup approvals are recorded in `SETUP_SPEC.md`; the user repeatedly instructed inline 4.0.0 continuation and APK delivery. Continue the existing implementation, not another setup restart. No subagents.
 
 ## Commands
 - Existing regression suite: `bash tools/test.sh`.
 - Vault smoke test: `PYTHONDONTWRITEBYTECODE=1 python3 tests/test_setup.py`.
 - Setup regressions: `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests/test_vault_validation.py tests/test_continuity.py tests/test_code_map.py tests/test_setup_publication.py tests/test_setup_final.py`.
 - Vault validation: `PYTHONDONTWRITEBYTECODE=1 python3 tools/vault_tool.py lint vault`. Manual map: `python3 tools/code_map.py --write`, then `--check`.
-- Existing Android build/release commands remain in `README.md` and `tools/`; no 4.0.0 Compose build is verified yet.
+- Android/Compose release commands are in `README.md`, `tools/` and `.github/workflows/build.yml`. Signed CI run 46707644622 built `cff73cf`; later edits require their own successful build and artifact verification.
 
 ## Module map
 - `src/dev/stockingfish/app/`: current Java capture, recognition, legal tracking, UCI, overlay and UI.

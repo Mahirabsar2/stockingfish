@@ -53,6 +53,12 @@ public final class LiveTrackingTests {
         illegalMask.observeBoth(ChessPosition.start().board(), 1, 0);
         char[] illegal = maskedStart.clone(); illegal[4] = '.';
         check(!illegalMask.observeBoth(illegal, 1, 1200).confirmed, "unknown square cannot conceal illegal visible king removal");
+        String midgame = "r1bqkbnr/1pp1pppp/p1n5/3p4/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3";
+        GameTracker seeded = new GameTracker();
+        ChessPosition exact = ChessPosition.fromFen(midgame); seeded.seed(exact);
+        check(seeded.observeBoth(exact.board(), 1, 3000).confirmed, "explicit midgame FEN seeds confirmed history");
+        check(seeded.position().fen().equals(exact.fen()), "FEN side, rights, en-passant and clocks retained");
+        check(!seeded.observeBoth(ChessPosition.start().board(), 1, 3100).confirmed, "a seeded midgame never resets to standard start");
         System.out.println("PASS " + count + " live tracking assertions");
     }
 }

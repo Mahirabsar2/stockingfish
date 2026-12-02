@@ -12,12 +12,15 @@ final class ThemeTemplates {
     static final class Read {
         final char[] board;
         final float minimum, mean;
-        Read(char[] board, float minimum, float mean) {
+        final float[] confidences;
+        Read(char[] board, float minimum, float mean, float[] confidences) {
             this.board = board;
             this.minimum = minimum;
             this.mean = mean;
+            this.confidences = confidences.clone();
         }
     }
+    Read lastRead;
 
     private static final int SIDE = 32, CELLS = 24 * 27;
     private static final class Patch {
@@ -74,9 +77,13 @@ final class ThemeTemplates {
 
     Read classify(int[] pixels, int width, int height, BoardGeometry.Box box, int hiddenSquare) {
         char[] board = new char[64];
+        float[] confidences = new float[64];
+        Arrays.fill(confidences, Float.NaN);
         float min = 1, sum = 0;
+        int measured = 0;
+        boolean valid = true;
         for (int square = 0; square < 64; square++) {
-            if(square==hiddenSquare){board[square]='?';sum+=1;continue;}
+            if(square==hiddenSquare){board[square]='?';continue;}
             Patch current = patch(pixels, width, height, box, square, noiseFloor);
             float[] errors = new float[13];
             Arrays.fill(errors, Float.POSITIVE_INFINITY);
@@ -92,12 +99,18 @@ final class ThemeTemplates {
             float certainty = Math.min(1 - errors[best] / .11f,
                     1 - .35f * errors[best] / Math.max(.00001f, second));
             if (!Float.isFinite(certainty) || certainty < .7f
-                    || (second - errors[best] < .0015f && errors[best] > .001f)) return null;
+                    || (second - errors[best] < .0015f && errors[best] > .001f)) valid = false;
             board[square] = labels.charAt(best);
-            min = Math.min(min, certainty);
-            sum += certainty;
+            confidences[square] = certainty;
+            if (Float.isFinite(certainty) && certainty >= 0 && certainty <= 1) {
+                min = Math.min(min, certainty);
+                sum += certainty;
+                measured++;
+            }
         }
-        return new Read(board, min, sum / 64);
+        lastRead = new Read(board, measured == 0 ? Float.NaN : min,
+                measured == 0 ? Float.NaN : sum / measured, confidences);
+        return valid ? lastRead : null;
     }
 
     float difference(int[] first, int[] second, int width, int height, BoardGeometry.Box box) {

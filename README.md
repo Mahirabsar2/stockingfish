@@ -1,110 +1,85 @@
-# Stockingfish
+# Stockingfish 4.0.0
 
-Native, offline Android chess analysis for permitted bot/practice sessions. **3.2.0** adds the requested ten-color classification palette, proportional neon borders and destination-only fill, observed-piece recoloring, crop-jitter resilience, and a fix for Android incorrectly treating a hidden activity as low memory. It retains event-driven latest-frame tracking, bounded legal recovery, persistent square-aligned highlights, and the session-first interface. **Full Stockfish 19 chooses the move; Stockfish 19 Lite independently evaluates that exact candidate before publication.** Both engines remain at maximum strength. Home, Setup, Engine, Guide and local Logs remain available.
+Native, offline Android chess analysis for permitted practice, bot and post-game positions. Kotlin/Jetpack Compose replaces the primary HTML UI; a Canvas chessboard, two independent FULL Stockfish processes, JNI transport, Room and DataStore form the new native application.
 
-**Not a validated universal recognizer.** Real-device installation, TalkBack/font-scale behavior and the complete Chess.com capture workflow have not been verified for this build. Version 3.2.0 identifies this release, not a claim that all device workflows are certified. Recognition can abstain. Do not use assistance in games where it is prohibited. The app cannot verify opponent type.
+**Verification prerelease, not a claim that every requirement is finished or the app has no bugs.** Read [the complete prompt recheck](docs/coverage-4.0.0.md) and [executed verification](docs/verification-4.0.0.md). Exact user-supplied Classic/Deep Sea artwork and physical installation/capture/TalkBack/low-memory/rotation have not been tested in this continuation. Projective recognition, universal theme coverage, automatic live Chess960 bootstrap, a measured Rust benefit and several other requirements remain open.
 
-## Downloads
+## Android package and delivery
 
-Signed ARM64 APK and a separate source ZIP, excluding APKs, are published as separate tagged GitHub Release assets. Verify SHA256 sums and the signing certificate before installation. Android 8/API26 or newer, ARM64 only. Application ID: dev.stockingfish.rebuild.
+- Android 8/API 26 or newer; ARM64 only. Target API 35.
+- Application ID: `dev.stockingfish.rebuild`; version `4.0.0`, code `40000`.
+- Existing release certificate SHA-256: `d7626c72454a840c431843c5271cc0b30c0ae9bc351134586a9c48d9ee49064f`.
+- GitHub Actions builds/signs with the existing encrypted repository signing identity. Private keys/passwords never enter Git or source ZIPs.
+- Exactly two delivery artifacts: `stockingfish-apk-arm64` (signed APK only) and `stockingfish-source` (matching committed source ZIP without APKs).
+- Work stays on `release/4.0.0`; prior release history is preserved.
 
-GitHub Actions signs the release APK using encrypted repository secrets. Each successful build uploads exactly two artifacts: stockingfish-apk-arm64 (signed APK only) and stockingfish-source (source ZIP without APKs). The private signing key never enters Git or source archives.
+## The two native workspaces
 
-## First session
+**Move Finder** searches the confirmed local position with MultiPV 1 and a 0.5–2 second adaptive budget. The user setting is a ceiling: a transparent branching/capture/promotion/check heuristic targets about 1 second in normal positions and uses longer time for complex positions, without lowering engine strength. Depth, seldepth, nodes and throughput are never artificially capped. Native output includes SAN/UCI, evaluation, PV and genuine UCI measurements. A separate analyst process can evaluate the recommended resulting position for an explicitly estimated EP comparison.
 
-1. Enable Practice mode. Use only a permitted new standard Chess.com bot/practice game.
-2. In Setup, allow display over other apps. Notifications and package-name-only app-switch detection have separate controls. Accessibility is optional and not used to recognize pieces. Exact solid piece colors also have an opt-in accessibility-overlay setting; ordinary Android overlays are limited to 79% window opacity.
-3. Start screen scan in Home, read the disclosure, and approve Android screen sharing. For theme learning, scan an untouched starting board before moves.
-4. For custom pieces, use **Learn a fresh board theme** in Home/Setup before capture or **Learn theme** in the notification. Confirm the untouched starting position and bottom side. Source squares receive outlines; destinations receive translucent fills. No SF bubble remains.
-5. Stop through Home, the foreground notification, or Android's screen-share control. New approval is required for every subsequent session.
+**Deep Game Analysis** imports or replays a legal PGN and owns its own before/actual-after/best-after searches, rating provenance, mover-normalized Expected Points, explanations and classifications. It does not send evaluations to a third engine or classification AI. Deep time is independently configurable above the live budget. Every completed report retains before/after/best telemetry and can be exported in the local JSON backup. Partial or interrupted analysis remains explicitly partial.
 
-Frames are processed in memory on the phone, never saved or uploaded. Bounded move/error metadata is stored privately on-device; clear it from Logs. No Internet permission, accounts, analytics, shared-storage access, automatic moves or manual position editor. Any board/history uncertainty hides recommendations instead of guessing. Scores are from White's perspective.
+## Engine identity and configuration
 
-## Build
+Both processes execute the same full upstream development build, `Stockfish dev-20261130-39a2bc72`, an NCM-tracked successor to Stockfish 19, not Stockfish Lite and not a falsely relabelled stable release. Pinned commit: `39a2bc72f9aee59900c6cb8c37c5c7868517e99b`. Embedded full NNUE: `nn-684d0e60e71d.nnue`, SHA-256 `684d0e60e71dc6a995cc5026fa623d46b96ae52931894609e981914cf3dd3d94`.
 
-### AndroidHarness on Android ARM64
+Defaults are two threads and 256 MB hash per process. Hash can reduce to 128/32 MB for memory safety. Skill is 20, LimitStrength false, Ponder off; no Elo weakening. Separate hashes/process state, search cancellation and coordinated CPU use are preserved. Measured NPS/depth are hardware/position dependent, never a promised phone Elo. See [build provenance](assets/Stockfish-400-PROVENANCE.txt).
 
-Install Java 21, aapt2, D8, apksigner, Python 3, curl and clang using the host's approved Android build setup. Compile platform: Android 35. The host supplies PREFIX and HARNESS_SCRATCH; never use another app's private toolchain paths.
+NCM's overlapping confidence intervals do not prove one build absolutely strongest. No absolute maximum-strength or maximum-throughput benchmark claim is made.
+
+## First use
+
+1. Open Move Finder for a local starting position. Select White/Black bottom to orient your own side.
+2. Tap a source and legal destination, or open Board to enter SAN/UCI, a six-field FEN or PGN. Select a promotion piece when required. Chess960 FEN uses file-letter castling rights.
+3. Use Deep Analysis to import a PGN, replay moves and analyze the complete mainline. Ratings/time control are used only if supplied; missing ratings say `Not provided`.
+4. Settings contains light/dark/AMOLED, independent time budgets, threads/hash, speech speed/verbosity, minimal highlights, arrow width, reduced motion and diagnostics controls.
+5. Export a local JSON backup before clearing game data. Restore validates all rows before appending them atomically. A backup can contain names/sites supplied in PGN; it is not an anonymity guarantee.
+
+## Optional live capture
+
+Use only where assistance is permitted. The app cannot verify opponent type. Fresh Android screen-sharing consent and overlay permission are required; accessibility is optional and never enabled automatically. No screen recording is retained, no automatic moves are played and the runtime has no INTERNET permission.
+
+The live recognizer currently requires standard known-start history. Keep the complete square board visible and still. Theme learning requires an untouched standard starting board. Unknown/ambiguous/low-confidence positions abstain; legal history remains available for bounded recovery. Recommendations cancel immediately on uncertain/changed positions; opponent moves are observed silently. Capture is not equivalent to the complete imported-game Deep Analysis pipeline.
+
+Axis-aligned resize/shift/flip handling and uniquely recoverable limited obstruction exist. Arbitrary cropping, perspective, all piece sets and automatic live Chess960 start detection are not established. Exact Classic/Deep Sea fixtures must still be supplied/tested; generic artwork fixtures do not prove those exact assets.
+
+## Expected Points and classifications
+
+EP is `P(win) + 0.5 * P(draw)`, always compared from the mover's perspective. Stockfish WDL is used when available, with a labelled logistic fallback. Rating adjustment is an **uncalibrated transparent approximation**, not Chess.com's proprietary formula and not an interchangeability claim between platforms.
+
+Only exact zero loss is Best. Shared upper boundaries belong to the less severe interval: (0,.02] Excellent; (.02,.05] Good; (.05,.10] Inaccuracy; (.10,.20] Mistake; above .20 Blunder. Book uses pinned CC0 ECO references; Brilliant/Great/Miss have extra conservative checks. Short, shallow or disagreeing searches explicitly mark uncertainty. Special-grade accuracy still needs a broader known-position/device validation corpus.
+
+## Source build
+
+Pinned Android toolchain: Gradle 8.11.1, JDK 21, compile SDK 35, Kotlin/Compose/Room/DataStore versions in `build.gradle` and `app/build.gradle`. The new full NNUE exceeds GitHub's single-file size limit, so corresponding source includes the exact verified fetch script rather than silently using a different network.
+
+```sh
+bash tools/fetch-400-network.sh
+bash tools/build-400.sh
+gradle --no-daemon :app:assembleRelease
+gradle --no-daemon :app:testDebugUnitTest
+python3 tools/source-archive.py dist/stockingfish-4.0.0-source.zip
+```
+
+Use a compatible Android NDK through `ANDROID_NDK_HOME` on CI. The Android-hosted build script also supports the installed ARM64 compiler; shared-storage directories cannot directly execute native binaries. Do not put signing credentials in the project. Signing is a separate Actions step.
+
+## Tests and artifact verification
 
 ```sh
 bash tools/test.sh
-bash tools/build-full-engine.sh
-bash tools/build-engine.sh lite
-UNSIGNED=1 bash tools/build.sh
+PYTHONDONTWRITEBYTECODE=1 python3 tests/test_native_400.py
+PYTHONDONTWRITEBYTECODE=1 python3 tests/test_native_wiring.py
+node tests/js/recognition.cjs
+node tests/js/theme-recognition.cjs
+python3 tools/code_map.py --write
+python3 tools/code_map.py --check
+python3 tools/verify-400-artifacts.py APK SOURCE EXPECTED_COMMIT OUTPUT_DIR
 ```
 
-### Linux and GitHub Actions
+Real ARM64/JNI integration runs use `tests/Full400IntegrationTests.java` against the actual packaged binary copied to the harness execution scratch. Signature, package/version/debug flag, aligned resources, NNUE, ZIP integrity and every source file's committed bytes are checked separately from the build result. These checks do **not** prove installation/startup or hardware UX.
 
-Install Java21 and Android SDK platform35/build-tools with D8/aapt2/apksigner, plus an Android NDK. Set ANDROID_HOME and ANDROID_NDK_HOME. The workflow uses the runner's already-installed SDK/NDK; it does not silently accept new SDK licenses.
+Full Stockfish 19 development successor is the engine family; the actual verified UCI identity is `Stockfish dev-20261130-39a2bc72`, not stable `Stockfish 19` or Lite.
 
-```sh
-export ANDROID_HOME=/path/to/android-sdk
-export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/<installed-version>"
-bash tools/test.sh
-bash tools/build-full-engine.sh
-bash tools/build-engine.sh lite
-UNSIGNED=1 bash tools/build.sh
-```
+## Licensing and retained history
 
-`tools/fetch-deps.sh` retrieves the exact official ONNX Runtime 1.22.0 AAR and verifies its SHA256. Complete Full Stockfish 19 source and its 98.5 MB full NNUE are under `vendor/stockfish/stockfish`; the independent Stockfish 19 Lite source/network are under `vendor/stockfish-lite`. Both engines are rebuilt and packaged, as `libstockfish.so` and `libstockfish-lite.so`. The complete corresponding sources, networks, authors and build scripts are included in the source ZIP. No original APK or decompilation output is required; build outputs are ignored.
-
-For a signed local build, provide the existing private release keystore and password file outside the checkout:
-
-```sh
-KEYSTORE=/private/stockingfish-release.jks \
-KS_ALIAS=stockingfish \
-KS_PASS_FILE=/private/stockingfish-release.pass \
-bash tools/build.sh
-```
-
-The GitHub Actions workflow signs with encrypted repository secrets before uploading the signed APK-only artifact. Losing the signing key prevents compatible updates; back it up privately.
-
-## Tests and source export
-
-```sh
-bash tools/test.sh
-python3 tools/source-archive.py
-python3 tests/test_release.py build/stockingfish-3.2.0-arm64.apk dist/stockingfish-3.2.0-source.zip
-```
-
-Core tests cover perft 20/400/8902, move history/FEN, confidence/stability, stale-session rejection and UCI score handling. UI-state tests cover consent/readiness, bounded settings and non-fabricated move/confidence labels. Theme calibration tests cover both orientations, ambiguity rejection and transformed positions. Structural tests verify manifest privacy, dependency sources and APK/source contents. The CI model test reads actual classic/blue fixtures; the real-theme test exercises locally downloaded Neo/Neon artwork. These are not a substitute for Android installation or live recognition tests. See [verification notes](docs/verification.md).
-
-The source exporter reads the committed Git tree, adds SOURCE_REVISION.txt, and refuses APKs, native binaries, private keys, dependency caches and runtime/build directories. Published source includes app code/resources, test code, model, complete Full Stockfish 19 and Lite sources and both NNUEs, vendored Fenshot and build instructions.
-
-## Installation security
-
-This build is not Play-certified. A fresh signature does not guarantee Play Protect acceptance. **Do not disable Play Protect.** Review source and verify the published hashes and signing certificate before deciding to install. The new release identity might require installing beside, or replacing, an older unrelated build; never delete existing app data without understanding the effect.
-
-## License
-
-Application: GNU GPL v3 or later. Stockfish, Fenshot, ONNX Runtime and LLVM retain their respective notices. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and LICENSE.
-
-## 3.0.0 — corrected dual-engine analysis and theme support
-
-- Android API 26+, ARM64. Application ID `dev.stockingfish.rebuild`.
-- Practice-only session gate. Capture stays in memory; local logs contain bounded move/error metadata. No network permission, saved screenshots, captured screen text, automatic moves or uploads.
-- Full Stockfish 19 with its full NNUE recommends at Skill Level 20, with UCI_LimitStrength false. Lite independently searches the same FEN at maximum strength. The Elo slider is removed; legacy Elo preferences have no effect. Time (0.1–5 seconds per search) and depth (4–20) remain adjustable. Search caps affect depth, not an Elo target. Full uses one principal line to avoid dividing its recommendation budget; Lite uses up to three lines for comparison.
-- Lite verifies Full's exact candidate from a complete same-depth MultiPV iteration, or searches that root move explicitly at the baseline depth. It never replaces the Full engine's move. Expect two searches, sometimes three; verification failures, stale results and uncertain boards publish no recommendation. UI health checks exercise both engines, not only Lite.
-- Best/Excellent/Great/Brilliant are disclosed local heuristics, not Chess.com grades. Positive special labels require verified near-best scores; Great requires a searched alternative gap and depth 10+, Brilliant requires depth 12+, a non-losing searched material sacrifice and an alternative gap. Without a same-depth runner, no gap is invented. Book requires one of the explicitly stored opening lines. Good and below use the brown palette.
-- Each result stores Full's move/score separately from Lite's candidate score/loss. White/Black perspective is converted once. The bar uses Lite's verified score. Observed moves not verified before play are logged without a fabricated grade.
-- Square highlights replace arrows: source square outline; destination square outline and translucent fill. Best/Excellent/Great/Brilliant and Book-or-lower colors are local analysis labels, not Chess.com Game Review grades. No draggable SF bubble. The floating highlight layer stays outside interaction; Pause, Learn theme and Stop live in the foreground notification.
-- Evaluation uses White's perspective. Main screen shows engine status, candidates and evaluation; Logs stores bounded local metadata only.
-- A fresh-start onboarding guide explains consent, controls, supported recognition and uncertainty.
-
-### Classic, Neo and Neon artwork
-
-Automatic CNN recognition remains the default for supported pieces. Explicitly supervised session calibration supports green/purple boards with the actual Chess.com **Neo** (`ejgfv`) and **Neon** artwork. Start an untouched standard bot/practice board before any moves; use the notification's **Learn theme**, confirm the starting position, select the bottom side, keep the board still and unobstructed until learning finishes. Templates stay in memory only; relearn for every screen-share session or artwork change. Uncertain positions, ambiguous reads, overlays covering squares and illegal continuations pause recommendations. Calibration does not infer midgame history.
-
-Classic (green/ivory with white/black pieces) and Deep Sea (textured aqua/cream with pink/navy pieces) use the same session-learning path. Before the first move, use Learn a fresh board theme and choose the bottom side. Relearn after switching themes; samples are not carried across artwork or screen-share sessions. The app does not identify a piece from its color alone, and it does not replace the selected website artwork.
-
-The workflow tests all 12 actual Classic/Neo/Neon pieces on green/purple palettes and a synthetic textured aqua palette, both board orientations, and a three-ply position, including crop jitter and persistent-overlay reconstruction. A regression prevents repeating blue-square texture from being recolored as part of a pink piece. These fixtures do not establish byte-exact compatibility with the user's Deep Sea tiles; those image files were not available to the test runner. Research artwork is not redistributed. This offline fixture is not a complete physical Chess.com/device test. Android can revoke screen sharing or stop the service, so persistence is subject to Android.
-
-### Live tracking and stable rendering
-
-The capture listener continuously drains `ImageReader` and keeps only the latest pending image. Recognition and bounded legal replay run off the main thread; a static image is rechecked without hiding the overlay. This is event-driven live tracking, not a claim of 60-fps inference. A known paint fingerprint reconstructs only the app's own alpha-blended pixels from the current capture; historical board pixels are never substituted.
-
-Transient uncertainty preserves legal history. Current move guidance expires after 1.2 seconds without confirmation, or immediately when a changed placement is observed. A previous evaluation is explicitly labelled and expires after 10 seconds without a confirmed board. Reacquisition continues; an uncertain frame does not stop the service. Recovery can reconcile up to four missed plies from a known position only when the legal state is unique and the bounded search completes. Unknown midgame history still requires a fresh standard game.
-
-Capture and highlights use physical-pixel coordinates, one stabilized source-resolution grid and an explicit window origin. At the 192px reference cell size, classification borders are 3px, with 12px primary and 22px/45% secondary outer glows; destination fill is 30%. Dimensions scale with the detected cell size. Source-piece pixels use the exact classification RGB, not a square-wide tint. Ordinary Android overlays reduce the whole window to 79% opacity; opt-in exact mode uses an accessibility-owned trusted overlay. No accessibility settings are enabled automatically. An opaque captured source square is explicitly unknown and can be resolved only against a unique legal continuation of confirmed history, never by copying old screenshot pixels. Actual hardware compositor behavior, full-game endurance, rotation and pixel alignment still require device testing.
-
-See [verification notes](docs/verification.md).
+The FULL Stockfish source/build scripts and licensing notices ship with corresponding source. Opening references are pinned CC0 lichess-org/chess-openings data. ONNX/recognizer licensing is in `assets/models/` and `THIRD_PARTY_NOTICES.md`. Historical Java/HTML and Lite sources remain in the repository for history; the new APK excludes the Lite library. No third-party chess-app branding or copyrighted artwork is copied as the native identity.

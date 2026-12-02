@@ -88,6 +88,7 @@ public final class AnalysisTests {
             SessionLog.initialize(file);
             SessionLog.add("INFO", "Persisted locally");
             check(file.length() > 0 && file.length() < 100000, "bounded private metadata persistence");
+            SessionLog.clear();
         } finally { file.delete(); }
         System.out.println("PASS " + checks + " analysis/highlight/log assertions");
     }

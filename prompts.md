@@ -17,6 +17,7 @@ History limit: AndroidHarness exposes searches/snippets, not complete transcript
 
 - Rebuild the entire Android UI and experience creatively with design skills and usability inspiration from established chess apps, not copied branding/assets, repetitive cards, generic gradients or the old layout.
 - Kotlin/Jetpack Compose primary UI, custom Canvas chessboard, C++ Stockfish through JNI; Rust where measurable recognition/state/synchronization performance or reliability justifies it. No extra languages/dependencies without technical reason.
+- Launcher correction (December 2, 2026): keep the old Stockingfish logo artwork unchanged; use Android's rounded adaptive-icon masking, not a redesigned logo.
 - Exactly two primary modes: Move Finder and Deep Game Analysis. Exactly two independent FULL Stockfish 19 engine processes; same verified build/NNUE/evaluation/full-strength policy, separate state/hash allocations. No Lite, third engine, external classification AI or classification delegated to Move Finder.
 - Preserve history on separate `release/4.0.0`; modular source, documentation and repeated tests. Understand requirements and research first; ask when a genuine user decision is missing. Do not label complete until signed release APK is built and verified.
 - Deliver successful GitHub Actions APK, separate matching source-only archive excluding APKs, actual test results and concise changelog, using existing release signing identity.

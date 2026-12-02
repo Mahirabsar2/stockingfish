@@ -98,11 +98,18 @@ final class DeepAnalysis {
         }
     }
     private final DualEngineAnalysis.Engine engine;
-    DeepAnalysis(DualEngineAnalysis.Engine engine) { this.engine=Objects.requireNonNull(engine); }
+    private final java.util.function.BooleanSupplier current;
+    DeepAnalysis(DualEngineAnalysis.Engine engine) { this(engine,()->true); }
+    DeepAnalysis(DualEngineAnalysis.Engine engine,java.util.function.BooleanSupplier current) {
+        this.engine=Objects.requireNonNull(engine);this.current=Objects.requireNonNull(current);
+    }
+    private void checkCurrent() {
+        if(Thread.currentThread().isInterrupted()||!current.getAsBoolean())throw new CancellationException("Position changed during deep comparison");
+    }
     Report analyze(PgnGame game,int ply,int millis,Report previous)throws Exception {
         if(ply<0||ply>=game.moves.size())throw new IllegalArgumentException("No played move at ply");
         ChessPosition p=game.position(ply);String played=game.moves.get(ply);
-        if(Thread.currentThread().isInterrupted())throw new CancellationException();
+        checkCurrent();
         if(engine instanceof UciEngine)((UciEngine)engine).setMultiPv(3);
         UciEngine.Result before=search(p,millis);
         if(engine instanceof UciEngine)((UciEngine)engine).setMultiPv(1);
@@ -128,7 +135,9 @@ final class DeepAnalysis {
                 loss>.02?"Play "+p.san(p.move(before.move))+"; continuation: "+(before.principal()==null?"Unavailable":before.principal().pv):"No significant missed opportunity established",unstable);
     }
     private UciEngine.Result search(ChessPosition p,int millis)throws Exception {
+        checkCurrent();
         UciEngine.Result r=engine.search(p.fen(),0,millis,null);
+        checkCurrent();
         if(r==null||!p.fen().equals(r.fen))throw new IllegalStateException("Stale analyst result");
         if(!r.move.isEmpty())p.move(r.move);
         return r;

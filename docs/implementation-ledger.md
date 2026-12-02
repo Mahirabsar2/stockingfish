@@ -29,3 +29,13 @@ Theme scope: user reaffirmed Classic and Deep Sea. Exact tile files are not expo
 RED/GREEN: source contract was stale after drawing moved to ClassificationRaster; corrected it to inspect the shared production calls. Blue texture falsely entered pink-piece silhouette (75 false pixels); median empty-square texture subtraction now passes the new regression.
 Verification: 239 focused JVM assertions plus151319 pixel/memory assertions,12 Python contracts,2 ONNX fixtures,18 actual-artwork/palette/orientation combinations,72 jitter and72 shared-raster overlay cases pass. Signed local3.2.0/30200 APK builds, resources align and v2/v3 certificate matches. Both extracted native engines pass14 integration assertions. Local APK SHA256 afeae55c8558fdd2d6eee8a272c603ea6e742d2107c12a778ffb6d65747a0a34.
 Remaining release gate: commit/push focused files, successful GitHub Actions build, exact CI artifact download/source comparison, public tagged APK and source-only ZIP publication. Physical installation/live endurance/exact Deep Sea image tests remain unverified.
+
+## 2026-12-02 — native 4.0.0 live integration continuation
+
+Plan: `docs/superpowers/plans/2026-12-02-live-engine-continuation.md`.
+Ruling: Continue saved changes inline; no subagents, global plugin repair, permission changes, license acceptance or new integrations. Existing original launcher artwork is preserved with an adaptive mask.
+Review: Explicit seeded capture history, bounded recovered moves, analyst-owned played/candidate comparisons, Room live persistence and diagnostic confidence/telemetry are connected. The current Android compilation and device runtime are separate gates.
+RED/GREEN: The local Move Finder lacked the selected-user-turn check. New native-wiring contract failed, then passed after adding `UciEngine.shouldGuide` before search; 10 native wiring contracts pass.
+Verification: Core suites, 151,319 raster/memory assertions, 79 Python discovery tests, two ONNX fixtures, 18 theme/palette/orientation combinations, 72 crop-jitter and 72 overlay cases passed. Manual code map regenerated; freshness passes.
+Local build: Gradle native integration and temporary-directory overrides reached SDK dependency validation, which rejected unaccepted licenses/incomplete packages. Do not silently accept licenses or claim local compilation. Use the existing Linux/NDK Actions route, then inspect actual compiler/Robolectric/signing results.
+Open: The full prompt is not complete. Projective/unknown-position/bootstrap/universal-artwork/restart/endurance/TalkBack and other requirements remain documented in `uncompleted.md` and the coverage map.
